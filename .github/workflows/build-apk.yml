@@ -16,10 +16,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - run: gradle assembleDebug
+      - name: Unit tests (tax engine, CSV import, backups)
+        run: gradle testReleaseUnitTest --stacktrace
         working-directory: android
+      - name: Build release APK (R8-optimised, signed)
+        run: gradle assembleRelease --stacktrace
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: android/app/build/reports/tests/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: TradeTracker-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
