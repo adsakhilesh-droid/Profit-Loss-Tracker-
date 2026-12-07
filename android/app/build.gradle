@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// The web app at the repo root is the single source of truth:
+// it is copied into the APK's assets at build time, so editing index.html is enough.
+def webAssets = layout.buildDirectory.dir('generated/webassets')
+tasks.register('copyWebApp', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'manifest.json', '*.png', '*.svg', '*.ico'
+    }
+    into webAssets
+}
+preBuild.dependsOn 'copyWebApp'
+
+android {
+    namespace 'com.tradetracker.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.tradetracker.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets { main { assets.srcDirs = [webAssets] } }
+    // One fixed key for every build, so new versions install as updates
+    signingConfigs {
+        stable {
+            storeFile file('tradetracker.keystore')
+            storePassword 'tradetracker'
+            keyAlias 'tradetracker'
+            keyPassword 'tradetracker'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.stable }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
