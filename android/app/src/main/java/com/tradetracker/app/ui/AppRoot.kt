@@ -1,0 +1,189 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.tradetracker.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Handyman
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.tradetracker.app.data.AppData
+import com.tradetracker.app.domain.TaxEngine
+import com.tradetracker.app.ui.screens.AddTradeScreen
+import com.tradetracker.app.ui.screens.HistoryScreen
+import com.tradetracker.app.ui.screens.OverviewScreen
+import com.tradetracker.app.ui.screens.SettingsScreen
+import com.tradetracker.app.ui.screens.ToolsScreen
+import com.tradetracker.app.ui.screens.WatchlistScreen
+import com.tradetracker.app.ui.theme.TradeTrackerTheme
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
+
+private val TABS = listOf(
+    Tab("overview", "Overview", Icons.Outlined.Dashboard, Icons.Filled.Dashboard),
+    Tab("history", "History", Icons.Outlined.History, Icons.Filled.History),
+    Tab("watch", "Watchlist", Icons.Outlined.Visibility, Icons.Filled.Visibility),
+    Tab("tools", "Tools", Icons.Outlined.Handyman, Icons.Filled.Handyman),
+    Tab("settings", "Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
+)
+
+/** Everything a screen needs: the data, a tax engine for it, the view model and navigation. */
+class ScreenContext(
+    val data: AppData,
+    val engine: TaxEngine,
+    val vm: AppViewModel,
+    val nav: NavHostController,
+) {
+    fun openAdd(editId: String? = null) = nav.navigate(if (editId != null) "add?id=$editId" else "add")
+    fun openTab(route: String) = nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+fun AppRoot(vm: AppViewModel = viewModel()) {
+    val data by vm.data.collectAsStateWithLifecycle()
+    val d = data ?: return
+    TradeTrackerTheme(d.settings) {
+        val nav = rememberNavController()
+        val snackbar = remember { SnackbarHostState() }
+        LaunchedEffect(Unit) {
+            vm.messages.collect { m ->
+                val res = snackbar.showSnackbar(
+                    m.text, m.actionLabel, withDismissAction = m.actionLabel == null,
+                    duration = if (m.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+                if (res == SnackbarResult.ActionPerformed) m.action?.invoke()
+            }
+        }
+        val engine = remember(d) { TaxEngine(d.trades, d.settings) }
+        val ctx = ScreenContext(d, engine, vm, nav)
+        val entry by nav.currentBackStackEntryAsState()
+        val route = entry?.destination?.route ?: "overview"
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (!route.startsWith("add")) {
+                    NavigationBar {
+                        TABS.forEach { t ->
+                            val on = route == t.route
+                            NavigationBarItem(
+                                selected = on,
+                                onClick = { ctx.openTab(t.route) },
+                                icon = { Icon(if (on) t.selectedIcon else t.icon, contentDescription = t.label) },
+                                label = { Text(t.label) },
+                            )
+                        }
+                    }
+                }
+            },
+        ) { pad ->
+            NavHost(nav, startDestination = "overview", modifier = Modifier.padding(pad)) {
+                composable("overview") { OverviewScreen(ctx) }
+                composable("history") { HistoryScreen(ctx) }
+                composable("watch") { WatchlistScreen(ctx) }
+                composable("tools") { ToolsScreen(ctx) }
+                composable("settings") { SettingsScreen(ctx) }
+                composable(
+                    "add?id={id}",
+                    arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { e -> AddTradeScreen(ctx, e.arguments?.getString("id")) }
+            }
+        }
+    }
+}
+
+/** Standard screen: large title bar that collapses on scroll + a lazy list of cards. */
+@Composable
+fun ScreenScaffold(
+    title: String,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    fab: @Composable () -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
+    val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = {
+                    androidx.compose.foundation.layout.Column {
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+                },
+                actions = { actions() },
+                scrollBehavior = scroll,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
+            )
+        },
+        floatingActionButton = fab,
+    ) { inner ->
+        Box(Modifier.fillMaxSize().padding(inner)) {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
+    }
+}
