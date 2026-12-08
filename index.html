@@ -732,7 +732,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 /* Bottom tab bar: pill behind the active tab */
 .tabs{backdrop-filter:saturate(160%) blur(16px);-webkit-backdrop-filter:saturate(160%) blur(16px);padding-top:6px}
 .tab,.tab.active,[data-theme="light"] .tab.active{border-top:0}
-.tab .tab-ico{width:52px;height:30px;display:grid;place-items:center;border-radius:999px;transition:background .2s,color .2s}
+.tab{padding-left:2px;padding-right:2px;font-size:10.5px}
+.tab .tab-ico{width:44px;height:30px;display:grid;place-items:center;border-radius:999px;transition:background .2s,color .2s}
 .tab.active .tab-ico,[data-theme="light"] .tab.active .tab-ico{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
 .tab.active{font-weight:700}
 </style>
@@ -785,6 +786,43 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   <b id="goalPct" class="muted">—</b>
  </div>
  <p class="note" id="goalNote" style="margin-top:6px;margin-bottom:0">Track a monthly after-tax target. Progress uses the selected tax year and current calendar month.</p>
+</div>
+
+<div class="card" data-ov-card="allowance">
+ <h3 id="allowTitle">Sparer-Pauschbetrag</h3>
+ <div class="bar"><i id="allowFill"></i></div>
+ <div id="allowText" class="muted"></div>
+</div>
+
+<div class="card" data-ov-card="tax">
+ <h3>Tax estimate</h3>
+ <div id="taxLines"></div>
+ <p class="note" id="taxNote"></p>
+</div>
+
+<div class="card" data-ov-card="lossPots" id="lossPotsCard">
+ <h3 id="lossPotsTitle">Verlustverrechnungstöpfe</h3>
+ <div class="line"><span id="stockCarryLbl">Aktienverlusttopf</span><b id="stockCarry"></b></div>
+ <div class="line"><span id="otherCarryLbl">Sonstiger Verlusttopf</span><b id="otherCarry"></b></div>
+ <p class="note" id="lossPotsNote">Two loss pots, tracked on a before-tax basis. Stock losses only offset stock gains; other losses offset any capital gain. This is a personal estimate and does not reproduce every bank's depot-specific tax ledger.</p>
+</div>
+
+<p class="note" style="text-align:center;margin:4px 0 0">Monthly chart, period performance, equity curve and stats are in <a href="#" onclick="goTab('insights');return false" style="color:var(--accent);font-weight:600">Insights</a>.</p>
+</section>
+
+<!-- ============ INSIGHTS ============ -->
+<section id="insights" class="panel">
+<div class="basis-bar" role="group" aria-label="Show amounts">
+ <button type="button" id="segNet2" class="basis-btn" onclick="setBasis('net')">After tax</button>
+ <button type="button" id="segGross2" class="basis-btn" onclick="setBasis('gross')">Before tax</button>
+</div>
+<div class="card" data-ov-card="monthly">
+ <h3 style="margin:0">Monthly profit</h3>
+ <div class="grid" style="margin-top:12px" id="avgBox"></div>
+ <p class="note" id="avgNote"></p>
+ <div id="chart"></div>
+ <p class="note" style="margin:2px 0 8px">Dashed line = monthly average (months at €0 are ignored).</p>
+ <div id="months"></div>
 </div>
 
 <div class="card" data-ov-card="period">
@@ -858,41 +896,6 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
  <div id="weekBreakdown" style="margin-top:8px"></div>
 </div>
 
-<div class="card" data-ov-card="allowance">
- <h3 id="allowTitle">Sparer-Pauschbetrag</h3>
- <div class="bar"><i id="allowFill"></i></div>
- <div id="allowText" class="muted"></div>
-</div>
-
-<div class="card" data-ov-card="tax">
- <h3>Tax estimate</h3>
- <div id="taxLines"></div>
- <p class="note" id="taxNote"></p>
-</div>
-
-<div class="card" data-ov-card="lossPots" id="lossPotsCard">
- <h3 id="lossPotsTitle">Verlustverrechnungstöpfe</h3>
- <div class="line"><span id="stockCarryLbl">Aktienverlusttopf</span><b id="stockCarry"></b></div>
- <div class="line"><span id="otherCarryLbl">Sonstiger Verlusttopf</span><b id="otherCarry"></b></div>
- <p class="note" id="lossPotsNote">Two loss pots, tracked on a before-tax basis. Stock losses only offset stock gains; other losses offset any capital gain. This is a personal estimate and does not reproduce every bank's depot-specific tax ledger.</p>
-</div>
-
-<div class="card" data-ov-card="monthly">
- <h3 style="margin:0">Monthly profit</h3>
- <div class="grid" style="margin-top:12px" id="avgBox"></div>
- <p class="note" id="avgNote"></p>
- <div id="chart"></div>
- <p class="note" style="margin:2px 0 8px">Dashed line = monthly average (months at €0 are ignored).</p>
- <div id="months"></div>
-</div>
-
-<div class="card" data-ov-card="stats">
- <h3>Trade stats</h3>
- <p class="muted" id="statsSub" style="margin:-4px 0 10px"></p>
- <div class="grid" id="statsGrid"></div>
- <div id="topWrap"></div>
-</div>
-
 <div class="card" data-ov-card="equity">
  <div class="row">
   <h3 style="margin:0">Equity curve</h3>
@@ -901,6 +904,13 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
  <p class="muted" style="margin:6px 0 8px" id="equitySub">Cumulative P/L over the selected year</p>
  <div id="equityChart"></div>
  <div class="grid" style="margin-top:10px" id="streakGrid"></div>
+</div>
+
+<div class="card" data-ov-card="stats">
+ <h3>Trade stats</h3>
+ <p class="muted" id="statsSub" style="margin:-4px 0 10px"></p>
+ <div class="grid" id="statsGrid"></div>
+ <div id="topWrap"></div>
 </div>
 
 </section>
@@ -1285,7 +1295,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
  <label for="monthlyGoalInput">Monthly after-tax goal</label>
  <input id="monthlyGoalInput" type="number" inputmode="decimal" step="1" min="0" placeholder="e.g. 500" onchange="saveMonthlyGoalFromSettings()">
  <label class="chk"><input type="checkbox" id="pinQuickToday" onchange="saveSettings()"><span>Show “Today” card on Overview</span></label>
- <p class="note" style="margin-top:8px">Keys: 1–7 tabs · N add · / search</p>
+ <p class="note" style="margin-top:8px">Keys: 1–8 tabs · N add · / search</p>
 </div>
 
 <div class="card">
@@ -1350,6 +1360,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 </main>
 <nav class="tabs" role="tablist" aria-label="Main">
 <button class="tab active" data-tab="dashboard" role="tab" aria-selected="true"><span class="tab-ico material-symbols-outlined" aria-hidden="true">dashboard</span>Overview</button>
+<button class="tab" data-tab="insights" role="tab"><span class="tab-ico material-symbols-outlined" aria-hidden="true">insights</span>Insights</button>
 <button class="tab" data-tab="add" role="tab"><span class="tab-ico material-symbols-outlined" aria-hidden="true">add_circle</span>Add</button>
 <button class="tab" data-tab="watchlist" role="tab"><span class="tab-ico material-symbols-outlined" aria-hidden="true">visibility</span>Watch</button>
 <button class="tab" data-tab="history" role="tab"><span class="tab-ico material-symbols-outlined" aria-hidden="true">history</span>History</button>
@@ -3080,7 +3091,8 @@ function render(){
  renderGoal(year,basis);
  renderHistory();
  renderWatchlist();
- $('segNet').classList.toggle('on',basis==='net');$('segGross').classList.toggle('on',basis==='gross');
+ ['segNet','segNet2'].forEach(id=>$(id)&&$(id).classList.toggle('on',basis==='net'));
+ ['segGross','segGross2'].forEach(id=>$(id)&&$(id).classList.toggle('on',basis==='gross'));
 }
 function renderToday(basis){
  const card=$('quickTodayCard');
@@ -4367,7 +4379,7 @@ refreshTagBrokerLists();
 
 // Restore last tab (after first paint so panels exist)
 const restoreTab=state.settings.lastTab||'dashboard';
-const validTabs=['dashboard','add','watchlist','history','positions','fx','settings'];
+const validTabs=['dashboard','insights','add','watchlist','history','positions','fx','settings'];
 goTab(validTabs.includes(restoreTab)?restoreTab:'dashboard',{restoreScroll:true});
 if(state.settings.formDraft&&restoreTab==='add')restoreFormDraft();
 
@@ -4394,8 +4406,8 @@ document.addEventListener('keydown',e=>{
  const typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
  if(e.key==='Escape'){hideDescSuggest();return}
  if(typing)return;
- if(e.key>='1'&&e.key<='7'){
-  const map=['dashboard','add','watchlist','history','positions','fx','settings'];
+ if(e.key>='1'&&e.key<='8'){
+  const map=['dashboard','insights','add','watchlist','history','positions','fx','settings'];
   goTab(map[+e.key-1]);e.preventDefault();return;
  }
  if(e.key==='n'||e.key==='N'){goTab('add');e.preventDefault();if($('desc'))$('desc').focus();return}
