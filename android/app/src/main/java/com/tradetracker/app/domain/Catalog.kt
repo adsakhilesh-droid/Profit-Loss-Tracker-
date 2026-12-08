@@ -24,7 +24,7 @@ object Catalog {
         "JP" to CountryInfo("JP", "🇯🇵", "Japan", "JPY", "ja-JP", "Listed shares • 20.315%"),
         "IN" to CountryInfo("IN", "🇮🇳", "India", "INR", "en-IN", "STCG • LTCG • ₹1.25L exemption"),
         "GB" to CountryInfo("GB", "🇬🇧", "United Kingdom", "GBP", "en-GB", "CGT • £3,000 AEA • 18/24%"),
-        "FR" to CountryInfo("FR", "🇫🇷", "France", "EUR", "fr-FR", "PFU flat tax 30%"),
+        "FR" to CountryInfo("FR", "🇫🇷", "France", "EUR", "fr-FR", "PFU flat tax 31.4%"),
     )
 
     fun country(code: String): CountryInfo = COUNTRIES[code] ?: COUNTRIES.getValue("DE")
@@ -77,6 +77,7 @@ object Catalog {
     /** Pastel profit colours; losses always stay red. dark = shade on dark surfaces, light = on light. */
     data class Swatch(val key: String, val name: String, val dark: Long, val light: Long)
     val PROFIT_SWATCHES = listOf(
+        Swatch("#34D399", "Emerald", 0xFF34D399, 0xFF047857),
         Swatch("#81C784", "Mint", 0xFF81C784, 0xFF1B5E20),
         Swatch("#64B5F6", "Sky", 0xFF64B5F6, 0xFF0D47A1),
         Swatch("#BA68C8", "Lavender", 0xFFBA68C8, 0xFF6A1B9A),
@@ -86,8 +87,9 @@ object Catalog {
         Swatch("#F48FB1", "Rose", 0xFFF48FB1, 0xFFAD1457),
         Swatch("#AED581", "Sage", 0xFFAED581, 0xFF33691E),
     )
-    val ACCENTS = listOf("#8AB4F8", "#81C784", "#BA68C8", "#FFB74D", "#F48FB1", "#4DD0E1", "#FFD54F", "#E0E0E0")
-    const val LOSS_COLOR = 0xFFFF453AL
+    val ACCENTS = listOf("#8B7CFF", "#2DD4BF", "#8AB4F8", "#81C784", "#BA68C8", "#FFB74D", "#F48FB1", "#4DD0E1", "#FFD54F", "#E0E0E0")
+    const val LOSS_COLOR = 0xFFF87171L
+    const val LOSS_COLOR_LIGHT = 0xFFDC2626L
 
     val ALLOWANCE_TITLE = mapOf(
         "DE" to "Sparer-Pauschbetrag", "IN" to "LTCG exemption", "US" to "LT 0% bracket",
@@ -97,11 +99,11 @@ object Catalog {
     val MODEL_NOTES = mapOf(
         "DE" to "Tax model: 25% Abgeltungsteuer plus 5.5% solidarity surcharge on that tax. With church tax (8/9%) the base rate is reduced to 25% ÷ (1 + 25% × church rate). Gains are entered after tax. The year is replayed in date order: the first gains use up the Sparer-Pauschbetrag and any loss pots tax-free, later losses earn back tax already paid. Estimates only.",
         "IN" to "Tax model (India, listed equity): STCG 20% + optional 4% cess on gains held ≤ 12 months. LTCG 12.5% + optional 4% cess on gains held > 12 months, after the annual exemption (default ₹1.25 lakh). STCL offsets STCG then LTCG; LTCL offsets LTCG only. Amounts are entered before tax. Estimates only.",
-        "US" to "Tax model (US, 2025): short-term gains taxed at your marginal ordinary rate. Long-term gains 0% up to \$47,025 (single) / \$94,050 (MFJ), then 15% or 20%. ST losses offset ST gains, LT losses offset LT gains, then net ST offsets net LT. NIIT optional; wash sales not modeled. Estimates only.",
+        "US" to "Tax model (US): short-term gains taxed at your marginal ordinary rate. Long-term gains 0% up to \$49,450 (single) / \$98,900 (MFJ) in 2026 (\$48,350 / \$96,700 in 2025), then 15% or 20%. ST losses offset ST gains, LT losses offset LT gains, then net ST offsets net LT. NIIT optional; wash sales not modeled. Estimates only.",
         "CN" to "Tax model (China): gains on listed A-shares are currently exempt from individual income tax, so the estimate is 0%. Dividends (20%) not modeled. Amounts entered before tax. Estimates only.",
         "JP" to "Tax model (Japan): gains on listed shares are taxed separately at 20.315% (15% income tax + 5% local tax + 0.315% reconstruction surtax). No exemption. Losses offset gains in the same year and carry forward up to 3 years if you file. Estimates only.",
         "GB" to "Tax model (UK, 2024/25+): gains above the annual exempt amount (£3,000) are taxed at 18% (basic) or 24% (higher) for shares. Losses offset gains and carry forward; the AEA is use-it-or-lose-it. Estimates only.",
-        "FR" to "Tax model (France): securities gains are taxed at the flat PFU of 30% (12.8% income tax + 17.2% social contributions). Progressive-scale opt-in, holding allowances and the PEA are not modeled. Estimates only.",
+        "FR" to "Tax model (France): securities gains are taxed at the flat PFU of 31.4% from 2026 (12.8% income tax + 18.6% social contributions; 30% before 2026). Progressive-scale opt-in, holding allowances and the PEA are not modeled. Estimates only.",
     )
 }
 

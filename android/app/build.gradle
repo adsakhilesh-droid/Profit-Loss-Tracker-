@@ -11,20 +11,26 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.tradetracker.app'
+        // Same app ID as the APK published from GitHub Releases, so this installs as an update
+        applicationId 'com.adsakhilesh.tradetracker'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '2.0'
+        // CI passes a number higher than every earlier release
+        versionCode((System.getenv('VERSION_CODE') ?: '100') as int)
+        versionName System.getenv('VERSION_NAME') ?: '2.0-dev'
     }
 
-    // One fixed key for every build, so new versions install as updates
+    // Releases are signed with the key from the repository secrets (see .github/workflows/android-apk.yml).
+    // The key is never committed: the repository is public. Local builds fall back to the debug key.
+    def ksFile = System.getenv('KS_FILE')
     signingConfigs {
-        stable {
-            storeFile file('tradetracker.keystore')
-            storePassword 'tradetracker'
-            keyAlias 'tradetracker'
-            keyPassword 'tradetracker'
+        if (ksFile) {
+            stable {
+                storeFile file(ksFile)
+                storePassword System.getenv('KS_PW')
+                keyAlias 'tradetracker'
+                keyPassword System.getenv('KS_PW')
+            }
         }
     }
 
@@ -33,10 +39,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.stable
-        }
-        debug {
-            signingConfig signingConfigs.stable
+            signingConfig ksFile ? signingConfigs.stable : signingConfigs.debug
         }
     }
 

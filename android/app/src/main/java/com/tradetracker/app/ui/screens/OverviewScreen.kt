@@ -3,6 +3,13 @@
 package com.tradetracker.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,18 +101,26 @@ fun OverviewScreen(ctx: ScreenContext) {
     ) {
         // ---------- hero ----------
         item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            // Hero: accent-to-teal glow over the card surface
+            val scheme = MaterialTheme.colorScheme
+            val glow = androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(scheme.primary.copy(alpha = 0.38f), scheme.surfaceContainer, scheme.tertiary.copy(alpha = 0.22f)),
+            )
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                    .background(scheme.surfaceContainer).background(glow)
+                    .border(1.dp, scheme.primary.copy(alpha = 0.35f), RoundedCornerShape(26.dp)),
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("$year · after tax", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    AnimatedMoney(c.net, f::money, MaterialTheme.typography.displaySmall, pnlColor(c.net))
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Estimated amount in hand · $year", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                    AnimatedMoney(c.net, f::money, com.tradetracker.app.ui.theme.HeroNumberStyle, pnlColor(c.net), arrow = true)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Before tax  ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        AnimatedMoney(c.grossPL, f::money, MaterialTheme.typography.titleMedium, pnlColor(c.grossPL))
+                        Text("Before tax  ", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(pnlColor(c.grossPL).copy(alpha = 0.15f)).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                            AnimatedMoney(c.grossPL, f::money, MaterialTheme.typography.titleSmall, pnlColor(c.grossPL), arrow = true)
+                        }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     BasisToggle(ctx)
                 }
             }
@@ -113,10 +128,10 @@ fun OverviewScreen(ctx: ScreenContext) {
         item {
             val pnl = LocalPnl.current
             MetricGrid(listOf(
-                Metric(if (e.isGross) "Gains" else "Gains after tax", f.money(c.netGains), pnlColor(c.netGains)),
-                Metric("Gains before tax", f.money(c.grossGains), pnlColor(c.grossGains)),
-                Metric("Losses booked", f.money(c.grossLosses), if (c.grossLosses > 0.005) pnl.loss else null),
-                Metric("Losses offset", f.money(c.lossUsed), if (c.lossUsed > 0.005) pnl.warn else null),
+                Metric(if (e.isGross) "Gains" else "Gains after tax", f.money(c.netGains), pnlColor(c.netGains), icon = Icons.AutoMirrored.Filled.TrendingUp, iconTint = pnl.profit),
+                Metric("Gains before tax", f.money(c.grossGains), pnlColor(c.grossGains), icon = Icons.Filled.Savings, iconTint = MaterialTheme.colorScheme.tertiary),
+                Metric("Losses booked", f.money(c.grossLosses), if (c.grossLosses > 0.005) pnl.loss else null, icon = Icons.AutoMirrored.Filled.TrendingDown, iconTint = pnl.loss),
+                Metric("Losses offset", f.money(c.lossUsed), if (c.lossUsed > 0.005) pnl.warn else null, icon = Icons.Filled.Shield, iconTint = pnl.warn),
             ))
         }
 
@@ -129,8 +144,9 @@ fun OverviewScreen(ctx: ScreenContext) {
             val wins = trades.count { e.value(it, basis) > 0 }
             SectionCard("Today", subtitle = today) {
                 MetricGrid(listOf(
-                    Metric("P/L today", f.money(pl), pnlColor(pl)),
-                    Metric("Trades", trades.size.toString(), sub = if (trades.isEmpty()) "No trades yet today" else "$wins wins · ${trades.size - wins} losses"),
+                    Metric("P/L today", (if (pl > 0.005) "▲ " else if (pl < -0.005) "▼ " else "") + f.money(pl), pnlColor(pl), icon = Icons.Filled.Today),
+                    Metric("Trades", trades.size.toString(), icon = Icons.Filled.SwapVert, iconTint = MaterialTheme.colorScheme.tertiary,
+                        sub = if (trades.isEmpty()) "No trades yet today" else "$wins win${if (wins == 1) "" else "s"} · ${trades.size - wins} loss${if (trades.size - wins == 1) "" else "es"}"),
                 ))
             }
         }
@@ -193,27 +209,9 @@ fun OverviewScreen(ctx: ScreenContext) {
             }
         }
 
-        // ---------- monthly ----------
-        item { MonthlyCard(e, year, basis) }
-
-        // ---------- period ----------
-        item { PeriodCard(e, year, basis) }
-
-        // ---------- stats ----------
-        item { StatsCard(e, c.trades, basis) }
-
-        // ---------- equity ----------
         item {
-            val series = e.equitySeries(year, basis)
-            val st = e.streaks(year, basis)
-            SectionCard("Equity curve", subtitle = "Cumulative ${if (basis == "net") "after" else "before"} tax · ${series.size} active day${if (series.size == 1) "" else "s"}") {
-                if (series.isEmpty()) Muted("No trades this year for a curve.") else EquityChart(series)
-                MetricGrid(listOf(
-                    Metric("Active days", st.activeDays.toString()),
-                    Metric("Green days", st.greenDays.toString(), if (st.greenDays > 0) LocalPnl.current.profit else null),
-                    Metric("Best green streak", if (st.bestGreen > 0) "${st.bestGreen} d" else "—"),
-                    Metric("Best day streak", if (st.bestDayStreak > 0) "${st.bestDayStreak} d" else "—"),
-                ))
+            TextButton(onClick = { ctx.openTab("insights") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Monthly chart, period performance, equity curve and stats are in Insights →")
             }
         }
         item { Muted(Catalog.MODEL_NOTES[e.country] ?: "", Modifier.padding(horizontal = 4.dp)) }
@@ -230,6 +228,39 @@ fun OverviewScreen(ctx: ScreenContext) {
                 goalDialog = false
             },
         )
+    }
+}
+
+/** Charts and statistics, moved off the Overview so it stays short. */
+@Composable
+fun InsightsScreen(ctx: ScreenContext) {
+    val year by ctx.vm.year.collectAsState()
+    val e = ctx.engine
+    val f = e.fmt
+    val basis = ctx.data.settings.basis
+    val c = e.calcYear(year)
+    ScreenScaffold(
+        title = "Insights",
+        subtitle = "${f.info.name} · $year",
+        actions = { YearPicker(ctx) },
+    ) {
+        item { BasisToggle(ctx) }
+        item { MonthlyCard(e, year, basis) }
+        item { PeriodCard(e, year, basis) }
+        item {
+            val series = e.equitySeries(year, basis)
+            val st = e.streaks(year, basis)
+            SectionCard("Equity curve", subtitle = "Cumulative ${if (basis == "net") "after" else "before"} tax · ${series.size} active day${if (series.size == 1) "" else "s"}") {
+                if (series.isEmpty()) Muted("No trades this year for a curve.") else EquityChart(series)
+                MetricGrid(listOf(
+                    Metric("Active days", st.activeDays.toString()),
+                    Metric("Green days", st.greenDays.toString(), if (st.greenDays > 0) LocalPnl.current.profit else null),
+                    Metric("Best green streak", if (st.bestGreen > 0) "${st.bestGreen} d" else "—"),
+                    Metric("Best day streak", if (st.bestDayStreak > 0) "${st.bestDayStreak} d" else "—", sub = "weekends don't break it"),
+                ))
+            }
+        }
+        item { StatsCard(e, c.trades, basis) }
     }
 }
 
@@ -280,15 +311,16 @@ private data class Window(val start: LocalDate, val end: LocalDate, val empty: B
 
 private fun window(e: TaxEngine, mode: String, year: Int, month0: Int, week: Int, off: Int): Window {
     if (mode == "wm") {
+        var y = year
         var m = month0
         var w = week - off
         while (w < 1) {
-            m -= 1; if (m < 0) m = 11
-            w += max(e.workWeeks(year, m).size, 1)
+            m -= 1; if (m < 0) { m = 11; y -= 1 }  // stepping back from January goes to last year's December
+            w += max(e.workWeeks(y, m).size, 1)
         }
-        val hit = e.workWeeks(year, m).firstOrNull { it.w == w }
+        val hit = e.workWeeks(y, m).firstOrNull { it.w == w }
         if (hit == null) {
-            val last = LocalDate.of(year, m + 1, 1).plusMonths(1).minusDays(1)
+            val last = LocalDate.of(y, m + 1, 1).plusMonths(1).minusDays(1)
             return Window(last, last, true)
         }
         return Window(hit.start, hit.end)

@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
@@ -68,6 +70,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val TABS = listOf(
     Tab("overview", "Overview", Icons.Outlined.Dashboard, Icons.Filled.Dashboard),
+    Tab("insights", "Insights", Icons.Outlined.Insights, Icons.Filled.Insights),
     Tab("history", "History", Icons.Outlined.History, Icons.Filled.History),
     Tab("watch", "Watchlist", Icons.Outlined.Visibility, Icons.Filled.Visibility),
     Tab("tools", "Tools", Icons.Outlined.Handyman, Icons.Filled.Handyman),
@@ -114,14 +117,20 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (!route.startsWith("add")) {
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                         TABS.forEach { t ->
                             val on = route == t.route
                             NavigationBarItem(
                                 selected = on,
                                 onClick = { ctx.openTab(t.route) },
                                 icon = { Icon(if (on) t.selectedIcon else t.icon, contentDescription = t.label) },
-                                label = { Text(t.label) },
+                                label = { Text(t.label, maxLines = 1) },
+                                // pill behind the active tab, tinted with the accent
+                                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                ),
                             )
                         }
                     }
@@ -130,6 +139,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         ) { pad ->
             NavHost(nav, startDestination = "overview", modifier = Modifier.padding(pad)) {
                 composable("overview") { OverviewScreen(ctx) }
+                composable("insights") { com.tradetracker.app.ui.screens.InsightsScreen(ctx) }
                 composable("history") { HistoryScreen(ctx) }
                 composable("watch") { WatchlistScreen(ctx) }
                 composable("tools") { ToolsScreen(ctx) }

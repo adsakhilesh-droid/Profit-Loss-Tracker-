@@ -74,7 +74,8 @@ fun AddTradeScreen(ctx: ScreenContext, editId: String?) {
                 ?: ""
         )
     }
-    var addRefund by rememberSaveable { mutableStateOf(false) }
+    // On by default: the refund is counted through its own entry, so logging it keeps totals right.
+    var addRefund by rememberSaveable { mutableStateOf(true) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     val refundKind = kind == "taxRefund"
@@ -204,7 +205,7 @@ private fun gainNote(e: TaxEngine, k: String): String {
         "CN" -> "Gains on listed A-shares are currently exempt from individual income tax — the estimate is 0%. Enter the full gain."
         "JP" -> "Gains on listed shares are taxed at a flat 20.315%. Enter the full gain before tax."
         "GB" -> "Gains above the annual exempt amount (${f.money(e.s.ukAEA)}) are taxed at ${e.s.ukBand.plain()}%. Enter the full gain before tax."
-        "FR" -> "Securities gains are taxed at the flat PFU of 30% (12.8% income tax + 17.2% social contributions). Enter the full gain before tax."
+        "FR" -> "Securities gains are taxed at the flat PFU of 31.4% from 2026 (12.8% income tax + 18.6% social contributions; 30% before). Enter the full gain before tax."
         else -> ""
     }
 }

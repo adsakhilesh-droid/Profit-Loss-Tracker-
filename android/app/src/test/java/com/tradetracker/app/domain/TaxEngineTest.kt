@@ -45,7 +45,8 @@ class TaxEngineTest {
         val v = { id: String, b: String -> e.value(e.trades.first { it.id == id }, b) }
         assertEquals(1500.0, v("t4", "net"), eps)
         assertEquals(1772.1561969439729, v("t4", "gross"), eps)
-        assertEquals(-180.0122249388753, v("t5", "net"), eps)
+        // Losses count in full; the refund is counted once, through its own Tax refund entry
+        assertEquals(-250.0, v("t5", "net"), eps)
         assertEquals(-250.0, v("t5", "gross"), eps)
         assertEquals(500.0, v("t1", "gross"), eps)
         assertEquals(-400.0, v("t3", "net"), eps)
@@ -122,11 +123,54 @@ class TaxEngineTest {
         )
         val e = TaxEngine(tr, AppSettings(country = "US", usMarginal = 24.0, usLtRate = 15.0, usNiit = true), today)
         val c = e.calcYear(2026)
-        assertEquals(62524.7, c.net, 1e-4)
-        assertEquals(4475.3, c.totalTax, 1e-4)
-        assertEquals(19975.0, c.taxable, 1e-4)
-        assertEquals(47025.0, c.allowanceUsed, 1e-4)
+        // 2026 0% bracket: $49,450 single
+        assertEquals(62980.6, c.net, 1e-4)
+        assertEquals(4019.4, c.totalTax, 1e-4)
+        assertEquals(17550.0, c.taxable, 1e-4)
+        assertEquals(49450.0, c.allowanceUsed, 1e-4)
+        assertEquals(48350.0, e.usThreshold(2025), 1e-9)
         assertEquals(51000.0, e.value(tr[1], "net"), 1e-4)
+    }
+
+    @Test fun germanTotalsAgree() {
+        // The yearly "amount in hand" equals the sum of every entry's after-tax value (refund counted once)
+        val e = de()
+        val c = e.calcYear(2026)
+        val sum = e.yearTrades(2026).sumOf { e.entryValue(it, "net") }
+        assertEquals(c.net, sum, eps)
+        assertEquals(c.net, e.monthlyData(2026).sumOf { it.net }, eps)
+    }
+
+    @Test fun indiaCarryForwardNotDoubleCounted() {
+        val e = TaxEngine(listOf(t("s", "2026-05-01", "stcl", 100.0, "IN"), t("l", "2026-05-02", "ltcl", 50.0, "IN")), AppSettings(country = "IN"), today)
+        val c = e.calcYear(2026)
+        assertEquals(100.0, c.stockCarry, eps)
+        assertEquals(50.0, c.otherCarry, eps)
+        val e2 = TaxEngine(e.trades + t("g", "2026-05-03", "ltcg", 80.0, "IN"), AppSettings(country = "IN"), today)
+        val c2 = e2.calcYear(2026)
+        assertEquals(70.0, c2.stockCarry, eps) // LTCL 50 offsets LTCG first, STCL takes the other 30
+        assertEquals(0.0, c2.otherCarry, eps)
+    }
+
+    @Test fun francePfuByYear() {
+        val tr = listOf(t("a", "2026-02-01", "gain", 1000.0, "FR"), t("b", "2025-02-01", "gain", 1000.0, "FR"))
+        val e = TaxEngine(tr, AppSettings(country = "FR"), today)
+        assertEquals(314.0, e.calcYear(2026).totalTax, 1e-9)
+        assertEquals(300.0, e.calcYear(2025).totalTax, 1e-9)
+        assertEquals(686.0, e.value(tr[0], "net"), 1e-9)
+    }
+
+    @Test fun germanIncomeTax2026() {
+        assertEquals(0.0, TaxEngine.deIncomeTax2026(12348.0), 0.0)
+        assertEquals(4217.0, TaxEngine.deIncomeTax2026(30000.0), 0.0)
+        assertEquals(30864.0, TaxEngine.deIncomeTax2026(100000.0), 0.0)
+        assertEquals(115529.0, TaxEngine.deIncomeTax2026(300000.0), 0.0)
+    }
+
+    @Test fun streakSkipsWeekends() {
+        assertEquals(LocalDate.of(2026, 12, 7), TaxEngine.nextTradingDay(LocalDate.of(2026, 12, 4)))
+        val tr = listOf(t("a", "2026-12-04", "gain", 10.0, "GB"), t("b", "2026-12-07", "gain", 10.0, "GB"))
+        assertEquals(2, TaxEngine(tr, AppSettings(country = "GB"), today).streaks(2026, "gross").bestDayStreak)
     }
 
     @Test fun unitedKingdom() {

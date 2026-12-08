@@ -223,8 +223,9 @@ private fun logSale(ctx: ScreenContext, name: String, shares: Double, avg: Doubl
     val a = abs(pnl)
     val pre = when {
         e.isGross -> AddPrefill(amountNet = a)
-        loss -> AddPrefill(amountGross = a)
-        else -> AddPrefill(amountNet = r2(a * (1 - e.taxRates().total)))
+        // Germany: prefill the before-tax P/L; the form's ledger works out the after-tax amount
+        // using the open allowance and loss pots instead of assuming the full tax rate.
+        else -> AddPrefill(amountGross = a)
     }
     ctx.vm.addPrefill = pre.copy(
         desc = "${name.trim().ifEmpty { "Position" }} · realized", kind = kind,
@@ -305,7 +306,8 @@ private fun Guenstiger(e: TaxEngine) {
     val g = max(0.0, gains.toAmount() ?: 0.0)
     val allow = max(0.0, e.s.allowance - e.s.allowUsed)
     val flat = max(0.0, g - allow) * r.total
-    val prog = max(0.0, TaxEngine.deIncomeTax2026(inc + g) - TaxEngine.deIncomeTax2026(inc))
+    // The Sparer-Pauschbetrag also applies under the progressive scale, so only gains above it are added.
+    val prog = max(0.0, TaxEngine.deIncomeTax2026(inc + max(0.0, g - allow)) - TaxEngine.deIncomeTax2026(inc))
     val pnl = com.tradetracker.app.ui.theme.LocalPnl.current
     SectionCard("Günstigerprüfung (rough)", subtitle = "Flat Abgeltungsteuer vs. your personal income-tax rate") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

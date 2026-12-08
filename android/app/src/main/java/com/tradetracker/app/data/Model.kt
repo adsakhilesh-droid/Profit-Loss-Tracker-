@@ -50,8 +50,8 @@ data class AppSettings(
     val country: String = "DE",
     val theme: String = "dark",              // dark | light | system
     val dynamicColor: Boolean = false,
-    val accent: String = "#8AB4F8",
-    val chartProfit: String = "#81C784",
+    val accent: String = "#8B7CFF",
+    val chartProfit: String = "#34D399",
     val allowance: Double = 1000.0,
     val allowUsed: Double = 0.0,
     val church: Double = 0.0,

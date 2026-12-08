@@ -140,8 +140,9 @@ object Backup {
         val country = o.str("country").takeIf { Catalog.COUNTRIES.containsKey(it) } ?: d.country
         return cur.copy(
             country = country, theme = theme,
-            accent = o.str("accent").takeIf { HEX.matches(it) } ?: cur.accent,
-            chartProfit = o.str("chartProfit").takeIf { HEX.matches(it) } ?: cur.chartProfit,
+            // Old default colours (from before the 2026 redesign) move to the new look; custom picks are kept.
+            accent = o.str("accent").takeIf { HEX.matches(it) && !it.equals("#8AB4F8", true) } ?: cur.accent,
+            chartProfit = o.str("chartProfit").takeIf { HEX.matches(it) && !it.equals("#81C784", true) } ?: cur.chartProfit,
             allowance = n("allowance", d.allowance), allowUsed = n("allowUsed", 0.0), church = n("church", 0.0),
             startStock = n("startStock", 0.0), startOther = n("startOther", 0.0),
             ltcgExempt = n("ltcgExempt", d.ltcgExempt), ltcgUsed = n("ltcgUsed", 0.0), inCess = b("inCess", true),
@@ -170,7 +171,7 @@ object Backup {
     /** CSV of every entry, same columns as the web app's export. */
     fun exportCsv(e: TaxEngine): String {
         val rows = ArrayList<List<String>>()
-        rows += listOf("Date", "Description", "Category", "Country", "Emotion", "Broker", "Tags", "Notes", "Before tax", "After tax (losses incl. refund)")
+        rows += listOf("Date", "Description", "Category", "Country", "Emotion", "Broker", "Tags", "Notes", "Before tax", "After tax")
         e.trades.sortedBy { it.date }.forEach { x ->
             val base = listOf(x.date, x.desc, Catalog.label(x.kind, e.country), e.txnCountry(x), Catalog.emotionLabel(x.emotion), x.broker, x.tags.replace(",", ", "), x.notes)
             rows += if (x.kind == "taxRefund") base + listOf("", r2(x.amount).toString())

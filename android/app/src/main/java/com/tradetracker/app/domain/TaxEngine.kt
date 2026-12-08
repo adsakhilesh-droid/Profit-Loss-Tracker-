@@ -156,24 +156,31 @@ class TaxEngine(
         if (c != "DE") {
             if (Catalog.isLoss(x.kind)) return -a
             if (basis == "gross") return a
-            return a * (1 - rateForKind(x.kind, c))
+            return a * (1 - rateForKind(x.kind, c, yearOf(x.date)))
         }
         val row = ledger(yearOf(x.date)).rows[x.id]
         if (Catalog.isGain(x.kind)) return if (basis == "net") a else (row?.gross ?: a)
-        return -(if (basis == "net") a - (row?.refund ?: 0.0) else a)
+        // A loss counts in full on both bases. The tax it gets back is counted once, through its own
+        // "Tax refund" entry (as in the yearly total), so it is never added twice.
+        return -a
     }
 
-    fun rateForKind(kind: String, code: String = country): Double = when (code) {
+    fun rateForKind(kind: String, code: String = country, year: Int = today.year): Double = when (code) {
         "US" -> if (kind == "shortGain") s.usMarginal / 100 else s.usLtRate / 100
         "JP" -> 0.20315
         "GB" -> s.ukBand / 100
-        "FR" -> 0.30
+        "FR" -> frRate(year)
         "CN" -> 0.0
         "IN" -> if (kind == "ltcg") taxRates().ltcg else taxRates().stcg
         else -> taxRates().total
     }
 
-    fun usThreshold(): Double = if (s.usFiling == "mfj") 94050.0 else 47025.0
+    /** Top of the US 0% long-term bracket (taxable income) for the tax year. */
+    fun usThreshold(year: Int = today.year): Double {
+        val y = year.coerceIn(US_LT0.keys.min(), US_LT0.keys.max())
+        val (single, mfj) = US_LT0.getValue(y)
+        return if (s.usFiling == "mfj") mfj else single
+    }
 
     fun yearTrades(year: Int) = trades.filter { yearOf(it.date) == year && txnCountry(it) == country }
 
@@ -204,7 +211,7 @@ class TaxEngine(
         var note = ""
         when (country) {
             "US" -> {
-                val marg = s.usMarginal / 100; val lt = s.usLtRate / 100; val thr = usThreshold()
+                val marg = s.usMarginal / 100; val lt = s.usLtRate / 100; val thr = usThreshold(year)
                 var nst = shortGain - shortLoss
                 var nlt = longGain - longLoss
                 if (nst < 0) { nlt += nst; nst = 0.0 }
@@ -222,7 +229,7 @@ class TaxEngine(
                 lines += "ST tax @ ${pct2(marg)}" to m(stTax)
                 lines += "LT tax @ ${pct2(lt)}" to m(ltTax)
                 if (s.usNiit) lines += "NIIT @ 3.8%" to m(niit)
-                note = "US estimate (2025): ST at your marginal ${pct2(marg)}, LT 0% up to ${m(thr)} then ${pct2(lt)}. NIIT ${if (s.usNiit) "included" else "not included"}; wash sales not modeled."
+                note = "US estimate ($year): ST at your marginal ${pct2(marg)}, LT 0% up to ${m(thr)} then ${pct2(lt)}. The 0% band counts your other taxable income too, so this assumes the gains are your only income. NIIT ${if (s.usNiit) "included" else "not included"}; wash sales not modeled."
             }
             "GB" -> {
                 val band = s.ukBand / 100; val a = s.ukAEA
@@ -242,10 +249,11 @@ class TaxEngine(
                 note = "Japan estimate: listed shares taxed separately at 20.315%. Losses carry forward up to 3 years if you file."
             }
             "FR" -> {
-                taxable = max(0.0, gain - loss); totalTax = taxable * 0.30
+                val fr = frRate(year)
+                taxable = max(0.0, gain - loss); totalTax = taxable * fr
                 lines += "Net gains" to m(taxable)
-                lines += "PFU flat tax @ 30% (12.8+17.2)" to m(totalTax)
-                note = "France estimate: PFU 30% on securities gains. Progressive-scale opt-in, holding allowances and PEA not modeled."
+                lines += "PFU flat tax @ ${pct2(fr)} (12.8+${if (fr > 0.3) "18.6" else "17.2"})" to m(totalTax)
+                note = "France estimate: PFU ${pct2(fr)} on securities gains (31.4% from 2026). Progressive-scale opt-in, holding allowances and PEA not modeled."
             }
             "CN" -> {
                 lines += "Net gains (exempt)" to m(max(0.0, gain - loss))
@@ -281,11 +289,10 @@ class TaxEngine(
             var stNet = stcg - stcl
             var ltNet = ltcg - ltcl
             var stCarry = 0.0; var ltCarry = 0.0
-            if (stNet < 0) {
-                ltNet += stNet; stCarry = -min(0.0, ltNet); stNet = 0.0
-                if (ltNet < 0) { ltCarry = -ltNet; ltNet = 0.0 }
-            }
+            // LTCL can only offset LTCG; leftover LTCL carries forward as long-term loss
             if (ltNet < 0) { ltCarry = -ltNet; ltNet = 0.0 }
+            // leftover STCL may offset the remaining LTCG; the rest carries forward as short-term loss
+            if (stNet < 0) { val use = min(-stNet, ltNet); ltNet -= use; stCarry = -stNet - use; stNet = 0.0 }
             val exemptTotal = if (s.ltcgExempt > 0) s.ltcgExempt else 125000.0
             val exempt = max(0.0, exemptTotal - s.ltcgUsed)
             val ltTaxable = max(0.0, ltNet - exempt)
@@ -364,7 +371,7 @@ class TaxEngine(
             o.n++
             when {
                 Catalog.isGain(x.kind) -> if (isGross) {
-                    o.gross += a; o.net += a * (1 - rateForKind(x.kind))
+                    o.gross += a; o.net += a * (1 - rateForKind(x.kind, country, year))
                 } else {
                     o.net += a; o.gross += lg?.rows?.get(x.id)?.gross ?: (a / r.nf)
                 }
@@ -451,7 +458,7 @@ class TaxEngine(
             if (abs(p.day) < 0.005) return@forEach
             if (p.day > 0) { greenDays++; green++; bestGreen = max(bestGreen, green) } else green = 0
             val d = LocalDate.parse(p.date)
-            dayStreak = if (lastDate != null && lastDate!!.plusDays(1) == d) dayStreak + 1 else 1
+            dayStreak = if (lastDate != null && nextTradingDay(lastDate!!) == d) dayStreak + 1 else 1
             bestDay = max(bestDay, dayStreak)
             lastDate = d
         }
@@ -482,13 +489,34 @@ class TaxEngine(
         fun lossAfter(gross: Double, p: Double, r: Double) = gross - r * min(gross, p)
         fun lossGrossFromAfter(after: Double, p: Double, r: Double) = if (after <= p * (1 - r)) after / (1 - r) else after + r * p
 
-        /** 2026 German income tax (Grundtabelle), simplified piecewise — for the Günstigerprüfung sketch. */
-        fun deIncomeTax2026(zvE: Double): Double {
-            if (zvE <= 12348) return 0.0
-            if (zvE <= 17799) { val y = (zvE - 12348) / 10000; return (922.98 * y + 1400) * y }
-            if (zvE <= 69979) { val y = (zvE - 17799) / 10000; return (181.19 * y + 2397) * y + 1025.38 }
-            if (zvE <= 277825) return 0.42 * zvE - 10636.31
-            return 0.45 * zvE - 18971.06
+        /** § 32a EStG 2026 Grundtabelle (single). zvE and the tax are rounded down to whole euros. */
+        fun deIncomeTax2026(zvEIn: Double): Double {
+            val zvE = kotlin.math.floor(max(0.0, zvEIn))
+            val t = when {
+                zvE <= 12348 -> 0.0
+                zvE <= 17799 -> { val y = (zvE - 12348) / 10000; (914.51 * y + 1400) * y }
+                zvE <= 69878 -> { val z = (zvE - 17799) / 10000; (173.10 * z + 2397) * z + 1034.87 }
+                zvE <= 277825 -> 0.42 * zvE - 11135.63
+                else -> 0.45 * zvE - 19470.38
+            }
+            return kotlin.math.floor(t)
+        }
+
+        /** Top of the 0% long-term bracket by tax year: single to married filing jointly. */
+        val US_LT0: Map<Int, Pair<Double, Double>> = mapOf(
+            2024 to (47025.0 to 94050.0),
+            2025 to (48350.0 to 96700.0),
+            2026 to (49450.0 to 98900.0),
+        )
+
+        /** France PFU: 12.8% income tax + social charges (17.2%, 18.6% from 2026 income). */
+        fun frRate(year: Int) = if (year >= 2026) 0.314 else 0.30
+
+        /** The next weekday after [d] (Friday → Monday), so weekends don't break a day streak. */
+        fun nextTradingDay(d: LocalDate): LocalDate {
+            var n = d.plusDays(1)
+            while (n.dayOfWeek == DayOfWeek.SATURDAY || n.dayOfWeek == DayOfWeek.SUNDAY) n = n.plusDays(1)
+            return n
         }
     }
 }

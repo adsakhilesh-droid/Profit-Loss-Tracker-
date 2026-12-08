@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
@@ -81,10 +82,11 @@ fun SectionCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null || trailing != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -100,29 +102,45 @@ fun SectionCard(
 }
 
 @Composable
-fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, color: Color? = null, sub: String? = null) {
+fun MetricTile(
+    label: String, value: String, modifier: Modifier = Modifier, color: Color? = null, sub: String? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null, iconTint: Color? = null,
+) {
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(12.dp),
+            .padding(14.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                val tint = iconTint ?: MaterialTheme.colorScheme.primary
+                Box(
+                    Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp)) }
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(6.dp))
         Text(value, style = MaterialTheme.typography.titleMedium, color = color ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!sub.isNullOrEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-data class Metric(val label: String, val value: String, val color: Color? = null, val sub: String? = null)
+data class Metric(
+    val label: String, val value: String, val color: Color? = null, val sub: String? = null,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val iconTint: Color? = null,
+)
 
 /** Grid of metric tiles, two per row. */
 @Composable
 fun MetricGrid(items: List<Metric>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { MetricTile(it.label, it.value, Modifier.weight(1f), it.color, it.sub) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { MetricTile(it.label, it.value, Modifier.weight(1f), it.color, it.sub, it.icon, it.iconTint) }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
