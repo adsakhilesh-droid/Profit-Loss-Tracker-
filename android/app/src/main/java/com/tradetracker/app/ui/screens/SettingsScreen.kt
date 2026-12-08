@@ -106,7 +106,7 @@ fun SettingsScreen(ctx: ScreenContext) {
         if (uri != null) readText(context, uri)?.let { vm.importCsv(it) } ?: vm.toast("Could not read that file.")
     }
 
-    ScreenScaffold(title = "Settings", subtitle = "Country, tax inputs, look and backups") {
+    ScreenScaffold(title = "Settings", subtitle = "Country, tax inputs and backups") {
         item {
             SectionCard("Country & tax rules") {
                 DropdownField(
