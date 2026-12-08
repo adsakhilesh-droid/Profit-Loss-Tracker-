@@ -85,17 +85,6 @@ private fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (
 }
 
 @Composable
-private fun Swatch(hex: String, selected: Boolean, onClick: () -> Unit) {
-    val c = parseHex(hex, Color.Gray)
-    Box(
-        Modifier.size(40.dp).clip(CircleShape).background(c)
-            .border(BorderStroke(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { if (selected) Icon(Icons.Filled.Check, null, tint = if (c.red + c.green + c.blue > 1.6f) Color.Black else Color.White) }
-}
-
-@Composable
 fun SettingsScreen(ctx: ScreenContext) {
     val s = ctx.data.settings
     val vm = ctx.vm
@@ -163,23 +152,6 @@ fun SettingsScreen(ctx: ScreenContext) {
             SectionCard("Session & goals") {
                 SettingNumber("Monthly goal (0 = off)", s.monthlyGoal, "goal") { v -> upd { it.copy(monthlyGoal = if (v > 0) v else 0.0) } }
                 SwitchRow("Show Today card", "Pins today's P/L on the Overview", s.pinQuickToday) { v -> upd { it.copy(pinQuickToday = v) } }
-            }
-        }
-        item {
-            SectionCard("Look") {
-                DropdownField("Theme", listOf("dark" to "Dark", "light" to "Light", "system" to "Follow system"), s.theme, { v -> upd { it.copy(theme = v) } })
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    SwitchRow("Material You colours", "Use your wallpaper colours instead of the accent below", s.dynamicColor) { v -> upd { it.copy(dynamicColor = v) } }
-                }
-                Text("Accent", style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Catalog.ACCENTS.forEach { hex -> Swatch(hex, s.accent.equals(hex, true)) { upd { it.copy(accent = hex) } } }
-                }
-                Text("Profit colour", style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Catalog.PROFIT_SWATCHES.forEach { sw -> Swatch(sw.key, s.chartProfit.equals(sw.key, true)) { upd { it.copy(chartProfit = sw.key) } } }
-                }
-                Muted("Losses always stay red.")
             }
         }
         item {

@@ -78,10 +78,12 @@ fun ToolsScreen(ctx: ScreenContext) {
         }
         when (tab) {
             "avg" -> {
+                // Saved positions first, so they're visible without scrolling.
+                item { Text("Saved positions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp)) }
+                if (ctx.data.positions.isEmpty()) item { Muted("No saved positions yet. Save one with the calculator below to track your average cost.", Modifier.padding(horizontal = 4.dp)) }
+                ctx.data.positions.forEach { p -> item(key = p.id) { PositionCard(ctx, p) } }
                 item { AvgCalculator(ctx) }
                 item { Muted(posNote(ctx.engine.country), Modifier.padding(horizontal = 4.dp)) }
-                if (ctx.data.positions.isEmpty()) item { Muted("No saved positions yet. Save one above to track your average cost.", Modifier.padding(horizontal = 4.dp)) }
-                ctx.data.positions.forEach { p -> item(key = p.id) { PositionCard(ctx, p) } }
             }
             "fx" -> item { FxConverter(ctx) }
             "de" -> {

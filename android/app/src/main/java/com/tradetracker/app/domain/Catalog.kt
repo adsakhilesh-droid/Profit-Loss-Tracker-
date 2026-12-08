@@ -74,22 +74,11 @@ object Catalog {
         "SGD", "KRW", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN", "TRY", "ZAR",
     )
 
-    /** Pastel profit colours; losses always stay red. dark = shade on dark surfaces, light = on light. */
-    data class Swatch(val key: String, val name: String, val dark: Long, val light: Long)
-    val PROFIT_SWATCHES = listOf(
-        Swatch("#34D399", "Emerald", 0xFF34D399, 0xFF047857),
-        Swatch("#81C784", "Mint", 0xFF81C784, 0xFF1B5E20),
-        Swatch("#64B5F6", "Sky", 0xFF64B5F6, 0xFF0D47A1),
-        Swatch("#BA68C8", "Lavender", 0xFFBA68C8, 0xFF6A1B9A),
-        Swatch("#4DD0E1", "Aqua", 0xFF4DD0E1, 0xFF006064),
-        Swatch("#FFD54F", "Butter", 0xFFFFD54F, 0xFF8D6E00),
-        Swatch("#FFB74D", "Peach", 0xFFFFB74D, 0xFFBF360C),
-        Swatch("#F48FB1", "Rose", 0xFFF48FB1, 0xFFAD1457),
-        Swatch("#AED581", "Sage", 0xFFAED581, 0xFF33691E),
-    )
-    val ACCENTS = listOf("#8B7CFF", "#2DD4BF", "#8AB4F8", "#81C784", "#BA68C8", "#FFB74D", "#F48FB1", "#4DD0E1", "#FFD54F", "#E0E0E0")
-    const val LOSS_COLOR = 0xFFF87171L
-    const val LOSS_COLOR_LIGHT = 0xFFDC2626L
+    /** Google-style green for profit and red for loss (dark mode / light mode shades). */
+    const val PROFIT_COLOR = 0xFF81C995L
+    const val PROFIT_COLOR_LIGHT = 0xFF188038L
+    const val LOSS_COLOR = 0xFFF28B82L
+    const val LOSS_COLOR_LIGHT = 0xFFD93025L
 
     val ALLOWANCE_TITLE = mapOf(
         "DE" to "Sparer-Pauschbetrag", "IN" to "LTCG exemption", "US" to "LT 0% bracket",

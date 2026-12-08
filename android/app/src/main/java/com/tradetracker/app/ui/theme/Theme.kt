@@ -14,7 +14,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -29,79 +28,51 @@ import com.tradetracker.app.domain.Catalog
 @Immutable
 data class PnlColors(val profit: Color, val loss: Color, val warn: Color, val dark: Boolean)
 
-val LocalPnl = staticCompositionLocalOf { PnlColors(Color(0xFF34D399), Color(0xFFF87171), Color(0xFFFBBF24), true) }
+val LocalPnl = staticCompositionLocalOf { PnlColors(Color(0xFF81C995), Color(0xFFF28B82), Color(0xFFFDD663), true) }
 
 fun parseHex(hex: String, fallback: Color): Color = try {
     Color(android.graphics.Color.parseColor(hex))
 } catch (_: Exception) { fallback }
 
-private fun inkFor(c: Color) = if (c.luminance() > 0.45f) Color.Black else Color.White
-
-// "Aurora" palette: deep navy surfaces, violet accent (user-changeable), teal highlight.
-private val Teal = Color(0xFF2DD4BF)
-private val TealDark = Color(0xFF0D9488)
-
-private fun darkScheme(accent: Color): ColorScheme = darkColorScheme(
-    primary = accent,
-    onPrimary = inkFor(accent),
-    primaryContainer = accent.copy(alpha = 0.24f).compositeOver(Color(0xFF121A30)),
-    onPrimaryContainer = Color(0xFFEEF1FB),
-    secondary = accent,
-    secondaryContainer = Color(0xFF222D52),
-    onSecondaryContainer = Color(0xFFE6E9F8),
-    tertiary = Teal,
-    onTertiary = Color(0xFF00201C),
-    background = Color(0xFF0A0F1F),
-    onBackground = Color(0xFFEEF1FB),
-    surface = Color(0xFF0A0F1F),
-    onSurface = Color(0xFFEEF1FB),
-    surfaceVariant = Color(0xFF1B2444),
-    onSurfaceVariant = Color(0xFFAEB6D3),
-    surfaceContainerLowest = Color(0xFF070B17),
-    surfaceContainerLow = Color(0xFF0E1428),
-    surfaceContainer = Color(0xFF121A30),
-    surfaceContainerHigh = Color(0xFF182241),
-    surfaceContainerHighest = Color(0xFF1F2A4E),
-    outline = Color(0xFF3A4675),
-    outlineVariant = Color(0xFF222C4F),
-    error = Color(0xFFF87171),
+// Pixel-style Material You. On Android 12+ the colours come from the wallpaper,
+// exactly like Pixel's own apps. Older phones get Pixel's default blue tonal palette.
+private val PixelLight: ColorScheme = lightColorScheme(
+    primary = Color(0xFF415F91), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6E3FF), onPrimaryContainer = Color(0xFF284777),
+    secondary = Color(0xFF565F71), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDAE2F9), onSecondaryContainer = Color(0xFF3E4759),
+    tertiary = Color(0xFF705575), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFAD8FD), onTertiaryContainer = Color(0xFF573E5C),
+    background = Color(0xFFF9F9FF), onBackground = Color(0xFF191C20),
+    surface = Color(0xFFF9F9FF), onSurface = Color(0xFF191C20),
+    surfaceVariant = Color(0xFFE0E2EC), onSurfaceVariant = Color(0xFF44474E),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF3F3FA),
+    surfaceContainer = Color(0xFFEDEDF4),
+    surfaceContainerHigh = Color(0xFFE7E8EE),
+    surfaceContainerHighest = Color(0xFFE2E2E9),
+    outline = Color(0xFF74777F), outlineVariant = Color(0xFFC4C6D0),
+    error = Color(0xFFBA1A1A),
 )
 
-private fun lightScheme(accent: Color): ColorScheme {
-    // Darken pastel accents so text on white stays readable.
-    val strong = if (accent.luminance() > 0.35f) Color(
-        red = accent.red * 0.55f, green = accent.green * 0.5f, blue = accent.blue * 0.75f,
-    ) else accent
-    return lightColorScheme(
-        primary = strong,
-        onPrimary = Color.White,
-        primaryContainer = accent.copy(alpha = 0.22f).compositeOver(Color.White),
-        onPrimaryContainer = Color(0xFF0F172A),
-        secondary = strong,
-        secondaryContainer = Color(0xFFE6E9F8),
-        tertiary = TealDark,
-        onTertiary = Color.White,
-        background = Color(0xFFF3F5FC),
-        onBackground = Color(0xFF0F172A),
-        surface = Color(0xFFF3F5FC),
-        onSurface = Color(0xFF0F172A),
-        surfaceVariant = Color(0xFFE3E7F5),
-        onSurfaceVariant = Color(0xFF4B5675),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFFAFBFF),
-        surfaceContainer = Color.White,
-        surfaceContainerHigh = Color(0xFFEEF1FB),
-        surfaceContainerHighest = Color(0xFFE4E8F7),
-        outline = Color(0xFFB4BCD8),
-        outlineVariant = Color(0xFFDDE2F2),
-        error = Color(0xFFDC2626),
-    )
-}
-
-private fun Color.compositeOver(bg: Color): Color {
-    val a = alpha
-    return Color(red * a + bg.red * (1 - a), green * a + bg.green * (1 - a), blue * a + bg.blue * (1 - a), 1f)
-}
+private val PixelDark: ColorScheme = darkColorScheme(
+    primary = Color(0xFFAAC7FF), onPrimary = Color(0xFF0A305F),
+    primaryContainer = Color(0xFF284777), onPrimaryContainer = Color(0xFFD6E3FF),
+    secondary = Color(0xFFBEC6DC), onSecondary = Color(0xFF283141),
+    secondaryContainer = Color(0xFF3E4759), onSecondaryContainer = Color(0xFFDAE2F9),
+    tertiary = Color(0xFFDDBCE0), onTertiary = Color(0xFF3F2844),
+    tertiaryContainer = Color(0xFF573E5C), onTertiaryContainer = Color(0xFFFAD8FD),
+    background = Color(0xFF111318), onBackground = Color(0xFFE2E2E9),
+    surface = Color(0xFF111318), onSurface = Color(0xFFE2E2E9),
+    surfaceVariant = Color(0xFF44474E), onSurfaceVariant = Color(0xFFC4C6D0),
+    surfaceContainerLowest = Color(0xFF0C0E13),
+    surfaceContainerLow = Color(0xFF191C20),
+    surfaceContainer = Color(0xFF1D2024),
+    surfaceContainerHigh = Color(0xFF282A2F),
+    surfaceContainerHighest = Color(0xFF33353A),
+    outline = Color(0xFF8E9099), outlineVariant = Color(0xFF44474E),
+    error = Color(0xFFFFB4AB),
+)
 
 /** Inter for text, Plus Jakarta Sans for headings and numbers (bundled, works offline). */
 val Inter = FontFamily(
@@ -144,27 +115,18 @@ val NumberStyle = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, 
 val HeroNumberStyle = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-1).sp)
 
 @Composable
-fun TradeTrackerTheme(settings: AppSettings, content: @Composable () -> Unit) {
-    val dark = when (settings.theme) {
-        "light" -> false
-        "system" -> isSystemInDarkTheme()
-        else -> true
-    }
-    val accent = parseHex(settings.accent, Color(0xFF8B7CFF))
+fun TradeTrackerTheme(@Suppress("UNUSED_PARAMETER") settings: AppSettings, content: @Composable () -> Unit) {
+    // One look only: follows the phone's light/dark mode and wallpaper colours, like a Pixel.
+    val dark = isSystemInDarkTheme()
     val context = LocalContext.current
-    val scheme = if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (dark) darkScheme(accent) else lightScheme(accent)
+    } else if (dark) PixelDark else PixelLight
 
-    val swatch = Catalog.PROFIT_SWATCHES.firstOrNull { it.key.equals(settings.chartProfit, ignoreCase = true) }
-    val profit = when {
-        swatch != null -> Color(if (dark) swatch.dark else swatch.light)
-        else -> parseHex(settings.chartProfit, Color(0xFF34D399))
-    }
     val pnl = PnlColors(
-        profit = profit,
-        loss = if (dark) Color(Catalog.LOSS_COLOR) else Color(Catalog.LOSS_COLOR_LIGHT),
-        warn = if (dark) Color(0xFFFBBF24) else Color(0xFFB45309),
+        profit = Color(if (dark) Catalog.PROFIT_COLOR else Catalog.PROFIT_COLOR_LIGHT),
+        loss = Color(if (dark) Catalog.LOSS_COLOR else Catalog.LOSS_COLOR_LIGHT),
+        warn = if (dark) Color(0xFFFDD663) else Color(0xFFE37400),
         dark = dark,
     )
     CompositionLocalProvider(LocalPnl provides pnl) {
