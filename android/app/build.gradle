@@ -18,6 +18,7 @@ android {
         // CI passes a number higher than every earlier release
         versionCode((System.getenv('VERSION_CODE') ?: '100') as int)
         versionName System.getenv('VERSION_NAME') ?: '2.0-dev'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     // Releases are signed with the key from the repository secrets (see .github/workflows/android-apk.yml).
@@ -84,4 +85,10 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
 
     testImplementation 'junit:junit:4.13.2'
+
+    // Screenshot test only (android-screenshots.yml); not in the APK
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core-ktx:1.6.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
 }
