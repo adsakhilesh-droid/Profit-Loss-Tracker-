@@ -45,10 +45,13 @@ import kotlin.math.abs
 @Composable
 fun AnimatedMoney(value: Double, format: (Double) -> String, style: TextStyle, color: Color, modifier: Modifier = Modifier, arrow: Boolean = false) {
     // Counts up from zero the first time it appears, then glides between values.
+    // Swiping back to a tab shows the number straight away instead of counting up again.
     val target = value.toFloat()
-    val anim = remember { androidx.compose.animation.core.Animatable(0f) }
+    var played by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val anim = remember { androidx.compose.animation.core.Animatable(if (played) target else 0f) }
     androidx.compose.runtime.LaunchedEffect(target) {
         anim.animateTo(target, tween(1100, easing = androidx.compose.animation.core.EaseOutCubic))
+        played = true
     }
     val shown = if (!anim.isRunning && abs(anim.value - target) < 0.01f) value else anim.value.toDouble()
     // ▲ for profit, ▼ for loss, so the direction reads at a glance (not only by colour)
