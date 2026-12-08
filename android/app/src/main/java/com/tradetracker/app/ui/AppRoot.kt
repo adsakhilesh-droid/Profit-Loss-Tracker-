@@ -65,6 +65,7 @@ import com.tradetracker.app.ui.screens.SettingsScreen
 import com.tradetracker.app.ui.screens.ToolsScreen
 import com.tradetracker.app.ui.screens.WatchlistScreen
 import com.tradetracker.app.ui.theme.TradeTrackerTheme
+import com.tradetracker.app.ui.theme.withAccent
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
@@ -112,6 +113,14 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         val ctx = ScreenContext(d, engine, vm, nav)
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route ?: "overview"
+        // Each page has its own accent; it glides to the next page's colour when you switch tabs.
+        val dark = com.tradetracker.app.ui.theme.LocalPnl.current.dark
+        val accent by androidx.compose.animation.animateColorAsState(
+            com.tradetracker.app.ui.theme.pageAccent(if (route.startsWith("add")) "overview" else route, dark),
+            androidx.compose.animation.core.tween(450), label = "accent",
+        )
+        val base = MaterialTheme.colorScheme
+        MaterialTheme(colorScheme = base.withAccent(accent, dark), typography = MaterialTheme.typography) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -131,7 +140,19 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 }
             },
         ) { pad ->
-            NavHost(nav, startDestination = "overview", modifier = Modifier.padding(pad)) {
+            NavHost(
+                nav, startDestination = "overview", modifier = Modifier.padding(pad),
+                // Pages rise in with a soft spring and fade, instead of a hard cut
+                enterTransition = {
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                        androidx.compose.animation.slideInVertically(
+                            androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+                        ) { it / 12 }
+                },
+                exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+                popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) },
+                popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+            ) {
                 composable("overview") { OverviewScreen(ctx) }
                 composable("insights") { com.tradetracker.app.ui.screens.InsightsScreen(ctx) }
                 composable("history") { HistoryScreen(ctx) }
@@ -143,6 +164,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
                 ) { e -> AddTradeScreen(ctx, e.arguments?.getString("id")) }
             }
+        }
         }
     }
 }

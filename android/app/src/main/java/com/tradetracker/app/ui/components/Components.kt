@@ -230,6 +230,16 @@ fun ChipRow(content: @Composable () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
 }
 
+/** 0 → 1 over [durationMs] the first time a chart appears, to drive its entrance. */
+@Composable
+fun rememberEntrance(durationMs: Int): Float {
+    val a = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        a.animateTo(1f, tween(durationMs, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    return a.value
+}
+
 /** Monthly bars with an average line. */
 @Composable
 fun MonthBarChart(values: List<Double>, average: Double?, modifier: Modifier = Modifier) {
@@ -237,7 +247,7 @@ fun MonthBarChart(values: List<Double>, average: Double?, modifier: Modifier = M
     val axis = MaterialTheme.colorScheme.outlineVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val avgColor = MaterialTheme.colorScheme.primary
-    val anim by animateFloatAsState(1f, tween(800), label = "bars")
+    val t = rememberEntrance(1200)
     Column(modifier) {
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
             val maxV = max(0.0, values.maxOrNull() ?: 0.0)
@@ -255,7 +265,9 @@ fun MonthBarChart(values: List<Double>, average: Double?, modifier: Modifier = M
                 if (abs(v) < 0.005) {
                     drawRoundRect(axis, Offset(x, y0 - 2f), Size(bw, 4f), CornerRadius(2f))
                 } else {
-                    val h = max(4f, (abs(v) / span * ph).toFloat()) * anim
+                    // bars spring up one after another
+                    val local = ((t - i * 0.035f) / 0.6f).coerceIn(0f, 1f)
+                    val h = max(4f, (abs(v) / span * ph).toFloat()) * androidx.compose.animation.core.EaseOutBack.transform(local)
                     val c = if (v > 0) pnl.profit else pnl.loss
                     drawRoundRect(c, Offset(x, if (v > 0) y0 - h else y0), Size(bw, h), CornerRadius(8f))
                 }
@@ -280,7 +292,7 @@ fun EquityChart(series: List<EquityPoint>, modifier: Modifier = Modifier) {
     val axis = MaterialTheme.colorScheme.outlineVariant
     val last = series.lastOrNull()?.cum ?: 0.0
     val color = if (last >= 0) pnl.profit else pnl.loss
-    val anim by animateFloatAsState(1f, tween(900), label = "equity")
+    val anim = androidx.compose.animation.core.FastOutSlowInEasing.transform(rememberEntrance(1300))
     Canvas(modifier.fillMaxWidth().height(140.dp)) {
         if (series.isEmpty()) return@Canvas
         val vals = series.map { it.cum }
@@ -296,11 +308,18 @@ fun EquityChart(series: List<EquityPoint>, modifier: Modifier = Modifier) {
             val y = padT + (h * ((maxV - p.cum) / span)).toFloat()
             Offset(x, y)
         }
-        val count = max(1, (pts.size * anim).toInt())
-        val line = Path().apply { pts.take(count).forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+        // The line draws itself from left to right, ending part-way between points for a smooth sweep
+        val pos = (pts.size - 1) * anim
+        val whole = pos.toInt().coerceIn(0, pts.size - 1)
+        val drawn = pts.take(whole + 1).toMutableList()
+        if (whole < pts.size - 1) {
+            val a = pts[whole]; val b = pts[whole + 1]; val f = pos - whole
+            drawn += Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
+        }
+        val line = Path().apply { drawn.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
         val area = Path().apply {
             addPath(line)
-            lineTo(pts[count - 1].x, y0); lineTo(pts[0].x, y0); close()
+            lineTo(drawn.last().x, y0); lineTo(drawn[0].x, y0); close()
         }
         drawPath(area, color.copy(alpha = 0.15f))
         drawPath(line, color, style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round))

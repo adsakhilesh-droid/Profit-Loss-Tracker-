@@ -44,9 +44,13 @@ import kotlin.math.abs
 /** Money text that counts up/down to its new value. */
 @Composable
 fun AnimatedMoney(value: Double, format: (Double) -> String, style: TextStyle, color: Color, modifier: Modifier = Modifier, arrow: Boolean = false) {
+    // Counts up from zero the first time it appears, then glides between values.
     val target = value.toFloat()
-    val anim by animateFloatAsState(target, tween(700), label = "money")
-    val shown = if (abs(anim - target) < 0.0001f) value else anim.toDouble()
+    val anim = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(target) {
+        anim.animateTo(target, tween(1100, easing = androidx.compose.animation.core.EaseOutCubic))
+    }
+    val shown = if (!anim.isRunning && abs(anim.value - target) < 0.01f) value else anim.value.toDouble()
     // ▲ for profit, ▼ for loss, so the direction reads at a glance (not only by colour)
     val prefix = if (!arrow || abs(value) < 0.005) "" else if (value > 0) "▲ " else "▼ "
     Text(prefix + format(shown), style = style, color = color, modifier = modifier, maxLines = 1)

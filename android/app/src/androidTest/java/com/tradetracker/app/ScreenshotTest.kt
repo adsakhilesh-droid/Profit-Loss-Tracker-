@@ -68,9 +68,12 @@ class ScreenshotTest {
             device.executeShellCommand("cmd uimode night ${if (mode == "dark") "yes" else "no"}")
             Thread.sleep(1500)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                if (mode == "dark") scenario.onActivity { a ->
+                Thread.sleep(3000) // let the saved data load before changing settings
+                scenario.onActivity { a ->
                     val vm = ViewModelProvider(a)[AppViewModel::class.java]
-                    vm.parseBackup(sampleBackup())?.let { vm.restoreBackup(it) }
+                    if (mode == "dark") vm.parseBackup(sampleBackup())?.let { vm.restoreBackup(it) }
+                    // "dark" = Black & gold, "light" = Bright sky
+                    vm.updateSettings { it.copy(theme = mode) }
                 }
                 Thread.sleep(5500)
                 shot("$mode-1-overview")

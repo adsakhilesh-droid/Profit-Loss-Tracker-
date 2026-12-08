@@ -106,7 +106,7 @@ fun SettingsScreen(ctx: ScreenContext) {
         if (uri != null) readText(context, uri)?.let { vm.importCsv(it) } ?: vm.toast("Could not read that file.")
     }
 
-    ScreenScaffold(title = "Settings", subtitle = "Country, tax inputs and backups") {
+    ScreenScaffold(title = "Settings", subtitle = "Country, tax inputs, look and backups") {
         item {
             SectionCard("Country & tax rules") {
                 DropdownField(
@@ -152,6 +152,15 @@ fun SettingsScreen(ctx: ScreenContext) {
             SectionCard("Session & goals") {
                 SettingNumber("Monthly goal (0 = off)", s.monthlyGoal, "goal") { v -> upd { it.copy(monthlyGoal = if (v > 0) v else 0.0) } }
                 SwitchRow("Show Today card", "Pins today's P/L on the Overview", s.pinQuickToday) { v -> upd { it.copy(pinQuickToday = v) } }
+            }
+        }
+        item {
+            SectionCard("Look", subtitle = "Each page has its own colour; profit stays green and loss red") {
+                DropdownField(
+                    "Theme",
+                    listOf("dark" to "Black & gold (dark)", "light" to "Bright sky (light)", "system" to "Follow phone (dark: Black & gold, light: Bright sky)"),
+                    s.theme, { v -> upd { it.copy(theme = v) } },
+                )
             }
         }
         item {
