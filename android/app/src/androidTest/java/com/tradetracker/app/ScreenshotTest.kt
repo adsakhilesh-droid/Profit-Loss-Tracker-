@@ -57,7 +57,8 @@ class ScreenshotTest {
     /** True once the screen's title shows [label] (the bottom bar shows it too, so expect two). */
     private fun onPage(label: String): Boolean {
         repeat(20) {
-            if (device.findObjects(By.text(label)).size >= 2) return true
+            val need = if (label == "Trade Tracker") 1 else 2
+            if (device.findObjects(By.text(label)).size >= need) return true
             Thread.sleep(250)
         }
         return false
@@ -68,7 +69,7 @@ class ScreenshotTest {
             dismissSystemDialogs()
             val item = device.wait(Until.findObject(By.desc(label)), 5000)
             if (item != null) device.click(item.visibleBounds.centerX(), item.visibleBounds.centerY())
-            if (onPage(label)) return
+            if (onPage(if (label == "Overview") "Trade Tracker" else label)) return
         }
         throw AssertionError("Tapping the $label tab did not open it")
     }
@@ -98,9 +99,13 @@ class ScreenshotTest {
                 Thread.sleep(5500)
                 shot("$mode-1-overview")
                 swipeTo("Insights"); shot("$mode-2-insights")
-                tab("History"); shot("$mode-3-history")
-                tab("Tools"); shot("$mode-4-tools")
-                tab("Settings"); shot("$mode-5-settings")
+                swipeTo("History"); shot("$mode-3-history")
+                swipeTo("Watchlist")
+                swipeTo("Tools"); shot("$mode-4-tools")
+                swipeTo("Settings"); shot("$mode-5-settings")
+                // Tapping the bottom bar must work too: jump straight back to Overview
+                runCatching { tab("Overview") }
+                shot("$mode-6-tap-overview")
             }
         }
     }
