@@ -63,8 +63,18 @@ private fun writeText(context: Context, uri: Uri, text: String): Boolean = try {
 } catch (_: Exception) { false }
 
 private fun readText(context: Context, uri: Uri): String? = try {
-    context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+    context.contentResolver.openInputStream(uri)?.use { decodeText(it.readBytes()) }
 } catch (_: Exception) { null }
+
+/** Broker files come as UTF-8, UTF-16 (Nordnet) or Windows-1252 (older German bank exports). */
+private fun decodeText(b: ByteArray): String {
+    if (b.size >= 2 && b[0] == 0xFF.toByte() && b[1] == 0xFE.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16LE)
+    if (b.size >= 2 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte()) return String(b, 2, b.size - 2, Charsets.UTF_16BE)
+    val dec = Charsets.UTF_8.newDecoder()
+    return try { dec.decode(java.nio.ByteBuffer.wrap(b)).toString() } catch (_: java.nio.charset.CharacterCodingException) {
+        String(b, charset("windows-1252"))
+    }
+}
 
 /** A settings number field that keeps what you type and saves when it parses. */
 @Composable
@@ -182,12 +192,17 @@ fun SettingsScreen(ctx: ScreenContext) {
                     Icon(Icons.Filled.FileUpload, null); Text("  Upload CSV…")
                 }
                 Muted(
-                    "Works with realized P/L or tax exports from most brokers, and with this app's own CSV. " +
-                        "Trade Republic transaction exports are matched buy→sell with FIFO.\n" +
-                        "• Germany: Trade Republic, Scalable, comdirect, Consorsbank, flatex, ING\n" +
+                    "Built-in support (buys matched to sells with FIFO, fees included, splits handled):\n" +
+                        "• Trade Republic: transaction export (CSV)\n" +
+                        "• Scalable Capital: transactions export (CSV)\n" +
+                        "• Trading 212: History › Export (CSV, web or app)\n" +
+                        "• DEGIRO: Transactions › Export (CSV, web only)\n" +
+                        "Import your full history, so every sell finds its buy.\n" +
+                        "Also works with realized P/L or tax exports from most brokers, and with this app's own CSV:\n" +
+                        "• Germany: comdirect, Consorsbank, flatex, ING\n" +
                         "• US: Interactive Brokers, Robinhood, Schwab, Fidelity\n" +
                         "• India: Zerodha Console, Groww, Upstox, Angel One\n" +
-                        "• UK: Hargreaves Lansdown, AJ Bell, Trading 212\n" +
+                        "• UK: Hargreaves Lansdown, AJ Bell\n" +
                         "Duplicates (same date, category, name and amount) are skipped."
                 )
             }

@@ -18,10 +18,10 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
 
     private fun key(date: String, kind: String, desc: String, amount: Double) = "$date|$kind|$desc|${r2(amount)}"
 
-    private fun push(date: String, desc: String, kind: String, amount: Double, ctry: String): Boolean {
+    private fun push(date: String, desc: String, kind: String, amount: Double, ctry: String, broker: String = ""): Boolean {
         val k = key(date, kind, desc, amount)
         if (!existing.add(k)) return false
-        out += Trade(newId() + out.size, ++seq, date, desc, kind, r2(amount), ctry)
+        out += Trade(newId() + out.size, ++seq, date, desc, kind, r2(amount), ctry, broker = broker)
         return true
     }
 
@@ -35,6 +35,7 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
             Regex("^\"?trades\"?[,;]"),
             Regex("datadiscriminator"),
             Regex("datetime.*account_type.*category.*type"),
+            Regex("^\"?action\"?,.*no\\. of shares"),
         )
         for (i in 0 until min(rawLines.size, 40)) {
             val low = rawLines[i].lowercase()
@@ -45,14 +46,16 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
         val delim = detectDelim(lines[0])
         val header = parseLine(lines[0], delim).map { it.trim().lowercase().replace(Regex("\\s+"), " ") }
 
-        if (isTradeRepublic(header)) {
-            val skipped = importTradeRepublic(lines, delim, header)
-            if (skipped != null) {
-                val msg = if (out.isEmpty()) {
-                    if (skipped > 0) "No new taxable rows imported ($skipped skipped). Buys need matching sells to compute realized P/L." else "No rows imported."
-                } else "${out.size} transaction${if (out.size == 1) "" else "s"} imported (Trade Republic FIFO)${if (skipped > 0) " · $skipped skipped" else ""}."
-                return ImportResult(out, skipped, msg)
+        val broker = detectBroker(header)
+        if (broker != null) {
+            unmatched = 0
+            val skipped = when (broker) {
+                TR -> importTradeRepublic(lines, delim, header)
+                SCALABLE -> importScalable(lines, delim, header)
+                T212 -> importTrading212(lines, delim, header)
+                else -> importDegiro(lines, delim, header)
             }
+            if (skipped != null) return ImportResult(out, skipped, brokerMessage(broker, skipped))
         }
         return importGeneric(lines, delim, header)
     }
@@ -172,117 +175,290 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
     private fun isTradeRepublic(h: List<String>) =
         "transaction_id" in h && "asset_class" in h && "datetime" in h && ("type" in h || "category" in h) && "amount" in h
 
-    /** Returns skipped count, or null when required columns are missing. */
+    private fun detectBroker(h: List<String>): String? = when {
+        isTradeRepublic(h) -> TR
+        "reference" in h && "assettype" in h && "isin" in h && "shares" in h && "amount" in h -> SCALABLE
+        "action" in h && h.any { it.startsWith("no. of shares") } -> T212
+        "isin" in h && h.any { it == "order id" || it == "order-id" || it == "orderid" } &&
+            h.any { it in setOf("quantity", "anzahl", "aantal", "quantità", "cantidad", "quantité", "número") } -> DEGIRO
+        else -> null
+    }
+
+    private var unmatched = 0
+
+    private fun brokerMessage(broker: String, skipped: Int): String {
+        val n = out.size
+        val base = if (n == 0) "No new results found in this $broker file." else "$n result${if (n == 1) "" else "s"} imported from $broker."
+        val notes = ArrayList<String>()
+        if (unmatched > 0) notes += "$unmatched sell${if (unmatched == 1) "" else "s"} had no matching buy. Import your full history so the profit is right"
+        if (skipped > 0) notes += "$skipped row${if (skipped == 1) "" else "s"} skipped"
+        return if (notes.isEmpty()) base else "$base ${notes.joinToString(". ")}."
+    }
+
+    private val incomeKind get() = when (country) { "DE" -> "otherGain"; "IN" -> "stcg"; "US" -> "shortGain"; else -> "gain" }
+
+    private fun resultKind(isLoss: Boolean, share: Boolean): String = when (country) {
+        "DE" -> if (share) (if (isLoss) "stockLoss" else "stockGain") else (if (isLoss) "otherLoss" else "otherGain")
+        "IN" -> if (isLoss) "stcl" else "stcg"
+        "US" -> if (isLoss) "shortLoss" else "shortGain"
+        else -> if (isLoss) "loss" else "gain"
+    }
+
+    /** Books FIFO results. German gains are stored after tax, losses before tax (the app's ledger model). */
+    private fun emitRealised(fills: List<Fill>, broker: String): Int {
+        val res = Fifo.realise(fills)
+        unmatched += res.unmatchedSells
+        val r = e.taxRates()
+        var skipped = 0
+        for (x in res.realised) {
+            val isLoss = x.pnl < 0
+            val amount = if (country == "DE" && !isLoss) r2(abs(x.pnl) * (1 - r.total)) else r2(abs(x.pnl))
+            if (!push(x.date, "${x.name} · realized", resultKind(isLoss, x.share), amount, country, broker)) skipped++
+        }
+        return skipped
+    }
+
+    private fun income(date: String, desc: String, amount: Double, broker: String): Boolean {
+        if (!amount.isFinite() || abs(amount) < 0.005) return false
+        return push(date, desc, incomeKind, abs(amount), country, broker)
+    }
+
+    /** File order index that runs forwards in time, even when the broker lists newest rows first. */
+    private fun orderOf(dates: List<String>): (Int) -> Int {
+        val valid = dates.filter { DATE_RE.matches(it) }
+        val desc = valid.size > 1 && valid.first() > valid.last()
+        return { li -> if (desc) -li else li }
+    }
+
+    /**
+     * Trade Republic transaction export (app/web, "Transaktionsexport"). Decimal point, comma or
+     * semicolon separated. BUY/SELL rows carry gross amount plus a separate fee; partial fills are
+     * separate rows; splits and bond maturities are booked as CORPORATE_ACTION / CASH rows.
+     * Returns skipped count, or null when required columns are missing.
+     */
     private fun importTradeRepublic(lines: List<String>, delim: Char, header: List<String>): Int? {
         val iDate = findCol(header, "date"); val iType = findCol(header, "type"); val iName = findCol(header, "name")
         val iSym = findCol(header, "symbol"); val iShares = findCol(header, "shares"); val iPrice = findCol(header, "price")
         val iAmt = findCol(header, "amount"); val iFee = findCol(header, "fee"); val iTax = findCol(header, "tax")
         val iDesc = findCol(header, "description"); val iAsset = findCol(header, "asset_class")
+        val iStamp = header.indexOf("datetime")
         if (iDate < 0 || iType < 0 || iAmt < 0) return null
         fun col(cols: List<String>, i: Int) = if (i >= 0 && i < cols.size) cols[i] else ""
+        fun num(cols: List<String>, i: Int) = parseDec(col(cols, i), false)
+        val rows = (1 until lines.size).map { parseLine(lines[it], delim) }
+        val dates = rows.map { parseDate(col(it, iDate)) }
+        val order = orderOf(dates)
         var skipped = 0
-        val incomeKind = when (country) { "DE" -> "otherGain"; "IN" -> "stcg"; else -> "gain" }
-        // Pass 1: dividends, interest, tax optimisations
-        for (li in 1 until lines.size) {
-            val cols = parseLine(lines[li], delim)
+        val fills = ArrayList<Fill>()
+        for ((ri, cols) in rows.withIndex()) {
             if (cols.all { it.isBlank() }) continue
-            val date = parseDate(col(cols, iDate))
+            val date = dates[ri]
             if (!DATE_RE.matches(date)) { skipped++; continue }
             val typ = col(cols, iType).trim().uppercase()
             val name = col(cols, iName).trim()
+            val sym = col(cols, iSym).trim().ifEmpty { name }
             val desc = col(cols, iDesc).trim().ifEmpty { name }
-            val amount = parseNum(col(cols, iAmt))
-            val tax = parseNum(col(cols, iTax))
-            var kind: String
-            var amt: Double
-            var d = desc
+            val asset = col(cols, iAsset).trim().uppercase()
+            val share = asset == "STOCK"
+            val amount = num(cols, iAmt)
+            val tax = num(cols, iTax)
+            val stamp = col(cols, iStamp)
             when (typ) {
-                "DIVIDEND" -> { kind = incomeKind; amt = abs(amount); d = if (name.isNotEmpty()) "Dividend · $name" else desc }
-                "INTEREST_PAYMENT" -> { kind = incomeKind; amt = abs(amount); d = "Interest" }
+                "BUY", "SELL" -> {
+                    if (sym.isEmpty()) { skipped++; continue }
+                    val shares = abs(num(cols, iShares).orZero())
+                    if (shares <= 0) { skipped++; continue }
+                    val buy = typ == "BUY"
+                    val cash = Fifo.cashWithFee(amount.orZero(), shares, num(cols, iPrice).orZero(), num(cols, iFee).orZero(), buy)
+                    fills += Fill(date, stamp, if (buy) Side.BUY else Side.SELL, sym, name.ifEmpty { sym }, shares, cash, share, order(ri))
+                }
+                // Bond or certificate paid back at maturity: a sale at the paid amount
+                "FINAL_MATURITY", "TILG", "EARLY_REDEMPTION", "LIQUIDATION_PROCEEDS" -> {
+                    val shares = abs(num(cols, iShares).orZero())
+                    if (sym.isEmpty() || shares <= 0 || !(amount.isFinite())) { skipped++; continue }
+                    fills += Fill(date, stamp, Side.SELL, sym, name.ifEmpty { sym }, shares, abs(amount), share, order(ri))
+                }
+                "SPLIT" -> {
+                    val delta = num(cols, iShares)
+                    if (sym.isEmpty() || !delta.isFinite()) { skipped++; continue }
+                    fills += Fill(date, stamp, Side.SPLIT, sym, name, delta, 0.0, share, order(ri))
+                }
+                "DIVIDEND", "DISTRIBUTION", "DIVIDEND_EQUIVALENT_PAYMENT" ->
+                    if (!income(date, if (name.isNotEmpty()) "Dividend · $name" else desc, amount, TR)) skipped++
+                "INTEREST_PAYMENT" ->
+                    if (!income(date, if (asset == "BOND" && name.isNotEmpty()) "Interest · $name" else "Interest", amount, TR)) skipped++
                 "TAX_OPTIMIZATION" -> {
                     val refund = if (tax.isFinite() && tax > 0) tax else if (amount.isFinite() && amount > 0) amount else 0.0
-                    if (refund <= 0) { skipped++; continue }
-                    kind = "taxRefund"; amt = r2(refund); d = "Tax optimisation / refund"
+                    if (refund <= 0 || !push(date, "Tax optimisation / refund", "taxRefund", r2(refund), country, TR)) skipped++
                 }
-                "STOCKPERK" -> {
-                    if (!(amount.isFinite() && amount > 0)) { skipped++; continue }
-                    kind = if (country == "DE") "otherGain" else "gain"; amt = abs(amount); d = name.ifEmpty { "Stock perk" }
+                "STOCKPERK" -> if (!(amount.isFinite() && amount > 0) || !income(date, name.ifEmpty { "Stock perk" }, amount, TR)) skipped++
+                else -> continue
+            }
+        }
+        return skipped + emitRealised(fills, TR)
+    }
+
+    /**
+     * Scalable Capital CSV (Transactions > Export): semicolon separated, decimal comma, yyyy-MM-dd.
+     * Columns date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency.
+     */
+    private fun importScalable(lines: List<String>, delim: Char, header: List<String>): Int? {
+        val iDate = findCol(header, "date"); val iTime = header.indexOf("time"); val iStatus = header.indexOf("status")
+        val iDesc = findCol(header, "description"); val iAsset = header.indexOf("assettype"); val iType = header.indexOf("type")
+        val iIsin = header.indexOf("isin"); val iShares = header.indexOf("shares"); val iPrice = header.indexOf("price")
+        val iAmt = header.indexOf("amount"); val iFee = header.indexOf("fee"); val iTax = header.indexOf("tax")
+        if (iDate < 0 || iType < 0 || iAmt < 0) return null
+        fun col(cols: List<String>, i: Int) = if (i >= 0 && i < cols.size) cols[i].trim() else ""
+        // Scalable writes German-style numbers (1.234,56) in its semicolon export
+        fun num(cols: List<String>, i: Int) = parseDec(col(cols, i), delim == ';')
+        val rows = (1 until lines.size).map { parseLine(lines[it], delim) }
+        val dates = rows.map { parseDate(col(it, iDate)) }
+        val order = orderOf(dates)
+        var skipped = 0
+        val fills = ArrayList<Fill>()
+        for ((ri, cols) in rows.withIndex()) {
+            if (cols.all { it.isBlank() }) continue
+            val date = dates[ri]
+            if (!DATE_RE.matches(date)) { skipped++; continue }
+            val status = col(cols, iStatus).lowercase()
+            if (Regex("cancel|reject|pending|storn|abgelehnt").containsMatchIn(status)) { skipped++; continue }
+            val typ = col(cols, iType).lowercase()
+            val name = col(cols, iDesc)
+            val isin = col(cols, iIsin).ifEmpty { name }
+            val crypto = col(cols, iAsset).lowercase().contains("crypto")
+            val amount = num(cols, iAmt)
+            val stamp = col(cols, iTime)
+            when {
+                typ == "buy" || typ == "savings plan" || typ == "sparplan" || typ == "kauf" || typ == "sell" || typ == "verkauf" -> {
+                    val buy = !(typ == "sell" || typ == "verkauf")
+                    val shares = abs(num(cols, iShares).orZero())
+                    if (shares <= 0 || isin.isEmpty()) { skipped++; continue }
+                    val cash = Fifo.cashWithFee(amount.orZero(), shares, num(cols, iPrice).orZero(), num(cols, iFee).orZero(), buy)
+                    fills += Fill(date, stamp, if (buy) Side.BUY else Side.SELL, isin, name.ifEmpty { isin }, shares, cash,
+                        !crypto && Fifo.looksLikeShare(name), order(ri))
+                }
+                typ.startsWith("distribution") || typ.startsWith("dividend") || typ == "ausschüttung" ->
+                    if (!income(date, "Dividend · ${name.ifEmpty { isin }}", amount, SCALABLE)) skipped++
+                typ.startsWith("interest") || typ == "zinsen" -> if (!income(date, "Interest", amount, SCALABLE)) skipped++
+                typ == "taxes" || typ == "steuern" -> {
+                    // Positive tax rows are refunds (e.g. loss offset); paid taxes are already in the after-tax results
+                    if (amount.isFinite() && amount > 0) { if (!push(date, "Tax refund", "taxRefund", r2(amount), country, SCALABLE)) skipped++ }
                 }
                 else -> continue
             }
-            if (!amt.isFinite() || amt == 0.0) { skipped++; continue }
-            if (!push(date, d, kind, amt, country)) skipped++
         }
-        // Pass 2: BUY/SELL, merge split fills, FIFO realized P/L
-        data class Fill(val date: String, val typ: String, var name: String, val sym: String, var shares: Double,
-                        val price: Double, var amount: Double, var fee: Double, val isStock: Boolean, var li: Int)
-        val agg = LinkedHashMap<String, Fill>()
-        for (li in 1 until lines.size) {
-            val cols = parseLine(lines[li], delim)
+        return skipped + emitRealised(fills, SCALABLE)
+    }
+
+    /**
+     * Trading 212 history CSV (Menu > History > Export). Columns change with the date range and some
+     * carry the account currency in brackets, e.g. "Total (EUR)". "Total" is in account currency and
+     * already includes FX and stamp-duty fees, so it is used for FIFO (Trading 212's own "Result" uses
+     * average cost, which German tax law doesn't allow). Splits come as "Stock split close/open" pairs.
+     */
+    private fun importTrading212(lines: List<String>, delim: Char, header: List<String>): Int? {
+        val iAction = header.indexOf("action"); val iTime = header.indexOf("time")
+        val iIsin = header.indexOf("isin"); val iTicker = header.indexOf("ticker"); val iName = header.indexOf("name")
+        val iShares = header.indexOfFirst { it.startsWith("no. of shares") }
+        val iTotal = header.indexOfFirst { it == "total" || it.startsWith("total (") }
+        val iResult = header.indexOfFirst { it == "result" || it.startsWith("result (") }
+        if (iAction < 0 || iTime < 0) return null
+        fun col(cols: List<String>, i: Int) = if (i >= 0 && i < cols.size) cols[i].trim() else ""
+        fun num(cols: List<String>, i: Int) = parseDec(col(cols, i), false)
+        val rows = (1 until lines.size).map { parseLine(lines[it], delim) }
+        val dates = rows.map { parseDate(col(it, iTime)) }
+        val order = orderOf(dates)
+        var skipped = 0
+        val fills = ArrayList<Fill>()
+        val splitHalf = HashMap<String, Pair<String, Double>>()   // key -> (open|close, shares)
+        for ((ri, cols) in rows.withIndex()) {
             if (cols.all { it.isBlank() }) continue
-            val date = parseDate(col(cols, iDate))
-            if (!DATE_RE.matches(date)) continue
-            val typ = col(cols, iType).trim().uppercase()
-            if (typ != "BUY" && typ != "SELL") continue
-            val name = col(cols, iName).trim()
-            val sym = col(cols, iSym).trim().ifEmpty { name }
-            if (sym.isEmpty()) { skipped++; continue }
-            val shares = abs(parseNum(col(cols, iShares)).let { if (it.isFinite()) it else 0.0 })
-            val price = parseNum(col(cols, iPrice))
-            val amount = parseNum(col(cols, iAmt)).let { if (it.isFinite()) it else 0.0 }
-            val fee = abs(parseNum(col(cols, iFee)).let { if (it.isFinite()) it else 0.0 })
-            val asset = col(cols, iAsset).trim().uppercase()
-            val isStock = asset in setOf("STOCK", "", "ETF", "FUND", "SECURITY")
-            val px = if (price.isFinite()) Math.round(price * 10000) / 10000.0 else 0.0
-            val k = "$date|$sym|$typ|$px"
-            val cur = agg[k]
-            if (cur == null) agg[k] = Fill(date, typ, name, sym, shares, px, amount, fee, isStock, li)
-            else {
-                cur.shares += shares; cur.amount += amount; cur.fee += fee
-                if (li < cur.li) cur.li = li
-                if (cur.name.isEmpty() && name.isNotEmpty()) cur.name = name
+            val date = dates[ri]
+            if (!DATE_RE.matches(date)) { skipped++; continue }
+            val act = col(cols, iAction).lowercase()
+            val name = col(cols, iName)
+            val key = col(cols, iIsin).ifEmpty { col(cols, iTicker) }.ifEmpty { name }
+            val total = num(cols, iTotal)
+            val stamp = col(cols, iTime)
+            when {
+                act.contains("split") -> {
+                    val sh = abs(num(cols, iShares).orZero())
+                    val side = if (act.contains("open")) "open" else "close"
+                    val other = splitHalf.remove(key)
+                    if (other == null || other.first == side) { splitHalf[key] = side to sh; continue }
+                    val (oldSh, newSh) = if (side == "open") other.second to sh else sh to other.second
+                    if (oldSh > 0 && newSh > 0) fills += Fill(date, stamp, Side.SPLIT, key, name, 0.0, 0.0, true, order(ri), ratio = newSh / oldSh)
+                }
+                act.endsWith("buy") || act.endsWith("sell") -> {
+                    val buy = act.endsWith("buy")
+                    val shares = abs(num(cols, iShares).orZero())
+                    if (shares <= 0 || key.isEmpty()) { skipped++; continue }
+                    if (iTotal < 0) {
+                        // Old exports without Total: fall back to the broker's own result on sells
+                        if (!buy) {
+                            val res = num(cols, iResult)
+                            if (res.isFinite() && abs(res) >= 0.005) {
+                                val isLoss = res < 0
+                                val amt = if (country == "DE" && !isLoss) r2(abs(res) * (1 - e.taxRates().total)) else r2(abs(res))
+                                if (!push(date, "${name.ifEmpty { key }} · realized", resultKind(isLoss, Fifo.looksLikeShare(name)), amt, country, T212)) skipped++
+                            } else skipped++
+                        }
+                        continue
+                    }
+                    if (!total.isFinite()) { skipped++; continue }
+                    fills += Fill(date, stamp, if (buy) Side.BUY else Side.SELL, key, name.ifEmpty { key }, shares, abs(total),
+                        Fifo.looksLikeShare(name), order(ri))
+                }
+                act.startsWith("dividend") -> if (!income(date, "Dividend · ${name.ifEmpty { key }}", total, T212)) skipped++
+                act.contains("interest") -> if (!income(date, "Interest", total, T212)) skipped++
+                else -> continue
             }
         }
-        val fills = agg.values.sortedWith(compareBy({ it.date }, { it.li }))
-        class Lot(var shares: Double, var cost: Double)
-        val lots = HashMap<String, ArrayDeque<Lot>>()
-        val r = e.taxRates()
-        for (tr in fills) {
-            val q = lots.getOrPut(tr.sym) { ArrayDeque() }
-            if (tr.typ == "BUY") {
-                if (tr.shares <= 0) { skipped++; continue }
-                val cash = abs(tr.amount).let { if (it == 0.0) tr.shares * tr.price else it }
-                q.addLast(Lot(tr.shares, cash + tr.fee))
-                continue
+        return skipped + emitRealised(fills, T212)
+    }
+
+    /**
+     * DEGIRO Transactions.csv (Inbox > Transactions > Export). Comma separated, day-first dates
+     * (dd-MM-yyyy), decimal comma in quotes, currency columns without a header, newest rows first.
+     * Quantity is negative for sells; "Total" is in the account currency and already includes fees.
+     * Dividends are not in this file (they're in Account.csv).
+     */
+    private fun importDegiro(lines: List<String>, delim: Char, header: List<String>): Int? {
+        val iDate = header.indexOfFirst { it in setOf("date", "datum", "data", "fecha") }
+        val iTime = header.indexOfFirst { it in setOf("time", "uhrzeit", "tijd", "ora", "hora", "heure") }
+        val iProduct = header.indexOfFirst { it in setOf("product", "produkt", "prodotto", "producto", "produit") }
+        val iIsin = header.indexOf("isin")
+        val iQty = header.indexOfFirst { it in setOf("quantity", "anzahl", "aantal", "quantità", "cantidad", "quantité", "número") }
+        val iPrice = header.indexOfFirst { it in setOf("price", "kurs", "koers", "prezzo", "precio", "cours") }
+        val iValue = header.indexOfFirst { it in setOf("value", "wert", "waarde", "valore", "valor", "valeur") }
+        val iFee = header.indexOfFirst { it.contains("fee") || it.contains("kosten") || it.contains("commissioni") || it.contains("costes") || it.contains("frais") }
+        val iTotal = header.indexOfFirst { it in setOf("total", "gesamt", "totaal", "totale") }
+        if (iDate < 0 || iQty < 0 || (iTotal < 0 && iValue < 0)) return null
+        fun col(cols: List<String>, i: Int) = if (i >= 0 && i < cols.size) cols[i].trim() else ""
+        fun num(cols: List<String>, i: Int) = parseNum(col(cols, i))
+        val rows = (1 until lines.size).map { parseLine(lines[it], delim) }
+        val dates = rows.map { parseDayFirst(col(it, iDate)) }
+        val order = orderOf(dates)
+        var skipped = 0
+        val fills = ArrayList<Fill>()
+        for ((ri, cols) in rows.withIndex()) {
+            if (cols.all { it.isBlank() }) continue
+            val date = dates[ri]
+            if (!DATE_RE.matches(date)) { skipped++; continue }
+            val qty = num(cols, iQty)
+            if (!qty.isFinite() || qty == 0.0) { skipped++; continue }
+            val name = col(cols, iProduct)
+            val key = col(cols, iIsin).ifEmpty { name }
+            val buy = qty > 0
+            val total = num(cols, iTotal)
+            val cash = if (total.isFinite() && total != 0.0) abs(total) else {
+                val v = abs(num(cols, iValue).orZero()); val f = abs(num(cols, iFee).orZero())
+                if (v == 0.0) abs(qty) * num(cols, iPrice).orZero() + (if (buy) f else -f) else if (buy) v + f else maxOf(0.0, v - f)
             }
-            var remain = tr.shares
-            if (remain <= 0) { skipped++; continue }
-            val proceedsCash = abs(tr.amount).let { if (it == 0.0) tr.shares * tr.price else it }
-            val netProceeds = maxOf(0.0, proceedsCash - tr.fee)
-            var costBasis = 0.0; var matched = 0.0
-            while (remain > 1e-10 && q.isNotEmpty()) {
-                val lot = q.first()
-                val take = min(remain, lot.shares)
-                val frac = take / lot.shares
-                costBasis += lot.cost * frac
-                lot.shares -= take; lot.cost -= lot.cost * frac
-                matched += take; remain -= take
-                if (lot.shares <= 1e-10) q.removeFirst()
-            }
-            if (matched <= 1e-10) { skipped++; continue }
-            val pnl = netProceeds * (matched / tr.shares) - costBasis
-            if (abs(pnl) < 0.005) { skipped++; continue }
-            val isLoss = pnl < 0
-            val kind = when (country) {
-                "DE" -> if (tr.isStock) (if (isLoss) "stockLoss" else "stockGain") else (if (isLoss) "otherLoss" else "otherGain")
-                "IN" -> if (isLoss) "stcl" else "stcg"
-                "US" -> if (isLoss) "shortLoss" else "shortGain"
-                else -> if (isLoss) "loss" else "gain"
-            }
-            val amount = if (country == "DE" && !isLoss) r2(abs(pnl) * (1 - r.total)) else r2(abs(pnl))
-            if (!push(tr.date, "${tr.name.ifEmpty { tr.sym }} · realized", kind, amount, country)) skipped++
+            fills += Fill(date, col(cols, iTime), if (buy) Side.BUY else Side.SELL, key, name.ifEmpty { key }, abs(qty), cash,
+                Fifo.looksLikeShare(name), order(ri))
         }
-        return skipped
+        return skipped + emitRealised(fills, DEGIRO)
     }
 
     private data class Mapped(val kind: String? = null, val stock: Boolean? = null, val skip: Boolean = false,
@@ -313,6 +489,15 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
         return Mapped()
     }
 
+    private fun parseDayFirst(raw: String): String {
+        val s = raw.trim()
+        Regex("^(\\d{1,2})[./\\-](\\d{1,2})[./\\-](\\d{4})").find(s)?.let {
+            val (d, m, y) = it.destructured
+            return "$y-${m.padStart(2, '0')}-${d.padStart(2, '0')}"
+        }
+        return parseDate(s)
+    }
+
     private fun parseDate(raw: String): String {
         val s = raw.trim()
         if (s.isEmpty()) return ""
@@ -335,6 +520,21 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
     }
 
     companion object {
+        const val TR = "Trade Republic"
+        const val SCALABLE = "Scalable Capital"
+        const val T212 = "Trading 212"
+        const val DEGIRO = "DEGIRO"
+
+        private fun Double.orZero() = if (isFinite()) this else 0.0
+
+        /** Parses a number whose decimal separator is known: comma (German style) or point. */
+        fun parseDec(v: String, commaDecimal: Boolean): Double {
+            var s = v.trim().replace(Regex("[\\s\"'€\$£]"), "")
+            if (s.isEmpty()) return Double.NaN
+            s = if (commaDecimal) s.replace(".", "").replace(',', '.') else s.replace(",", "")
+            return s.toDoubleOrNull() ?: parseNum(v)
+        }
+
         private val DATE_RE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
         fun parseLine(line: String, delim: Char): List<String> {
