@@ -671,7 +671,9 @@ body{font-family:var(--font-ui);font-feature-settings:"cv11","ss01";letter-spaci
   var(--bg);
  background-attachment:fixed}
 .top h1,.card h3,.big,.metric b,.mt-val,.tf-amount{font-family:var(--font-display)}
-.top{backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);padding:18px 20px 16px;box-shadow:none}
+.top{backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);padding:18px 20px 16px;box-shadow:none;
+ /* keep the header below the phone's status bar (Android app / iOS home-screen app) */
+ padding-top:calc(18px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))}
 .top h1{font-size:22px;font-weight:800;letter-spacing:-0.03em;display:flex;align-items:center;gap:10px;margin:0 0 3px}
 .top h1 .flag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:12px;font-size:19px;
  background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
@@ -3567,8 +3569,13 @@ function importJSON(input){
    const positions=Array.isArray(d.positions)?d.positions.map(p=>({
     id:String(p.id||newId()),name:String(p.name||''),shares:+p.shares||0,avgCost:+p.avgCost||0
    })).filter(p=>p.name&&p.shares>0):[];
-   state={txns:d.txns.map(x=>({id:String(x.id),date:x.date,desc:String(x.desc||''),kind:x.kind,amount:+x.amount})),positions,watchlist:normalizeWatchlist(d.watchlist),settings:Object.assign({},DEFAULTS,d.settings||{})};
-   persist();syncSettingsUI();rebuildKindSelect();populateYears();render();syncAmounts();renderPositions();toast('Backup restored.');
+   state={txns:d.txns.map(x=>{
+     const t={id:String(x.id),date:x.date,desc:String(x.desc||''),kind:x.kind,amount:+x.amount,
+      emotion:String(x.emotion||''),notes:String(x.notes||''),tags:Array.isArray(x.tags)?x.tags.map(String):parseTags(x.tags||''),broker:String(x.broker||'')};
+     if(x.country&&COUNTRIES[x.country])t.country=x.country;
+     return t;
+    }),positions,watchlist:normalizeWatchlist(d.watchlist),settings:migrateDesign(Object.assign({},DEFAULTS,d.settings||{}))};
+   persist();applyTheme();syncSettingsUI();rebuildKindSelect();populateYears();render();syncAmounts();renderPositions();toast('Backup restored.');
   }catch(e){toast('That file is not a valid backup.')}
  };
  rd.readAsText(f);

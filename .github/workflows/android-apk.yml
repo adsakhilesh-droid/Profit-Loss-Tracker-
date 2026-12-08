@@ -55,6 +55,10 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
           npx cap init "$APP_NAME" "$APP_ID" --web-dir www
+          # Keep the web page clear of the status and navigation bars and expose the
+          # inset sizes as CSS variables (--safe-area-inset-*) for older WebViews.
+          node -e "const f='capacitor.config.json',c=require('./'+f);c.plugins=Object.assign({},c.plugins,{SystemBars:{insetsHandling:'css'}});require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          cat capacitor.config.json
           npx cap add android
           npx cap sync android
 
