@@ -1,0 +1,87 @@
+name: App screenshots
+
+# Runs the app in an Android 14 emulator with sample trades and saves a screenshot of each tab
+# (dark and light mode). Results are attached to the run as the "screenshots" artifact.
+# Start it by hand from the Actions tab, or it runs on pull requests that change the app's look.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['android/app/src/main/java/com/tradetracker/app/ui/**', 'android/app/src/main/res/**', 'android/app/src/androidTest/**', '.github/workflows/android-screenshots.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build test APKs
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle assembleDebug assembleDebugAndroidTest --console=plain 2>&1 | tee ../gradle-shots.log
+
+      - name: Take screenshots in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: android
+          script: |
+            sleep 20
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class com.tradetracker.app.ScreenshotTest com.adsakhilesh.tradetracker.test/androidx.test.runner.AndroidJUnitRunner | tee ../instrument.log
+            mkdir -p ../shots && adb pull /sdcard/Android/data/com.adsakhilesh.tradetracker/files/screenshots/. ../shots/ || true
+            ls -la ../shots
+
+      - name: Show errors as annotations
+        if: failure()
+        run: |
+          cat gradle-shots.log instrument.log 2>/dev/null | grep -E "^e: |FAILED|Exception|What went wrong|Error" -A2 | head -40 | while IFS= read -r line; do
+            echo "::error::${line//%/%25}"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+
+      - name: Save screenshots on the PR branch for review
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          rm -rf docs/screenshots && mkdir -p docs/screenshots && cp shots/*.png docs/screenshots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git diff --cached --quiet || { git commit -m "Update app screenshots [skip ci]" && git push; }

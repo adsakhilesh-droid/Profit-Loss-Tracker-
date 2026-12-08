@@ -1,0 +1,84 @@
+package com.tradetracker.app
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.tradetracker.app.ui.AppViewModel
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * Fills the app with sample trades and saves a screenshot of each tab, in dark and light mode.
+ * Run by .github/workflows/android-screenshots.yml; not part of the release build.
+ */
+@RunWith(AndroidJUnit4::class)
+class ScreenshotTest {
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val outDir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "screenshots")
+
+    private fun sampleBackup(): String {
+        val today = LocalDate.now()
+        val rows = listOf(
+            Triple(70, "stockGain", 1840.0), Triple(64, "stockLoss", 420.0), Triple(55, "otherGain", 610.0),
+            Triple(41, "stockGain", 2290.0), Triple(33, "otherLoss", 380.0), Triple(26, "stockGain", 950.0),
+            Triple(18, "stockLoss", 260.0), Triple(9, "stockGain", 1325.0), Triple(3, "otherGain", 480.0),
+            Triple(0, "stockGain", 215.0),
+        )
+        val names = listOf("NVDA", "TSLA", "DAX options", "MSFT", "EUR/USD", "SAP", "AMD", "ASML", "Gold CFD", "Apple")
+        val txns = rows.mapIndexed { i, (ago, kind, amt) ->
+            """{"id":"s$i","date":"${today.minusDays(ago.toLong())}","desc":"${names[i]}","kind":"$kind","amount":$amt}"""
+        }.joinToString(",")
+        val positions = """[{"id":"p1","name":"Apple","shares":12,"avgCost":187.4},{"id":"p2","name":"iShares MSCI World","shares":40,"avgCost":96.15}]"""
+        return """{"txns":[$txns],"positions":$positions,"settings":{"country":"DE","allowance":1000,"monthlyGoal":1500}}"""
+    }
+
+    /** The emulator's launcher sometimes shows an "isn't responding" dialog; close it. */
+    private fun dismissSystemDialogs() {
+        repeat(3) {
+            val wait = device.findObject(By.text("Wait")) ?: device.findObject(By.text("Close app")) ?: return
+            wait.click(); Thread.sleep(800)
+        }
+    }
+
+    private fun shot(name: String) {
+        dismissSystemDialogs()
+        device.waitForIdle()
+        Thread.sleep(1200)
+        outDir.mkdirs()
+        device.takeScreenshot(File(outDir, "$name.png"))
+    }
+
+    private fun tab(label: String) {
+        dismissSystemDialogs()
+        device.wait(Until.findObject(By.desc(label)), 5000)?.click()
+            ?: device.findObject(By.text(label))?.click()
+        Thread.sleep(600)
+    }
+
+    @Test
+    fun captureAllTabs() {
+        outDir.deleteRecursively()
+        for (mode in listOf("dark", "light")) {
+            device.executeShellCommand("cmd uimode night ${if (mode == "dark") "yes" else "no"}")
+            Thread.sleep(1500)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                if (mode == "dark") scenario.onActivity { a ->
+                    val vm = ViewModelProvider(a)[AppViewModel::class.java]
+                    vm.parseBackup(sampleBackup())?.let { vm.restoreBackup(it) }
+                }
+                Thread.sleep(5500)
+                shot("$mode-1-overview")
+                tab("Insights"); shot("$mode-2-insights")
+                tab("History"); shot("$mode-3-history")
+                tab("Tools"); shot("$mode-4-tools")
+                tab("Settings"); shot("$mode-5-settings")
+            }
+        }
+    }
+}
