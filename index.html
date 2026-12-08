@@ -3,17 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0a0f1f">
 <title>Trade Tracker</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-96x96.png" type="image/png" sizes="96x96">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tax Tracker">
+<meta name="apple-mobile-web-app-title" content="Trade Tracker">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
 /* Pixel / Material 3 surface system (no iOS glass) */
@@ -569,11 +572,6 @@ main{
  box-shadow:0 0 0 3px rgba(0,122,255,.08);
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-@supports not ((
- min-height:48px;
- display:flex;
- align-items:center;
-}
 
 .month-total-box{
  margin-top:12px;padding:14px 16px;border-radius:var(--radius-sm);
@@ -613,6 +611,130 @@ main{
 @keyframes tradeFeedbackIn{0%{opacity:0;transform:translate(-50%,22px) scale(.9)}65%{opacity:1;transform:translate(-50%,-3px) scale(1.025)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.trade-feedback{animation:none!important;opacity:1;transform:translate(-50%,0)}}
 
+
+/* ================= Modern design layer (2026 redesign) ================= */
+/* "Aurora" skin: deep navy surfaces, violet accent, teal highlight */
+[data-skin="aurora"][data-theme="dark"],
+[data-skin="aurora"]:not([data-theme="light"]){
+ --bg:#0a0f1f;
+ --ink:#eef1fb;
+ --muted:rgba(198,206,232,0.68);
+ --glass-bg:#121a30;
+ --glass-bg-2:#182241;
+ --glass-border:rgba(139,151,255,0.16);
+ --glass-border-soft:rgba(139,151,255,0.10);
+ --inputbg:#18213d;
+ --inputline:rgba(139,151,255,0.20);
+ --top-bg:rgba(10,15,31,0.82);
+ --tabs-bg:rgba(13,19,38,0.92);
+ --toast-bg:#1d2747;
+ --fallback-bg:#121a30;
+ --suggest-bg:#18213d;
+ --suggest-hover:#222d52;
+ --suggest-border:#36417a;
+ --suggest-sep:#222d52;
+ --track-bg:rgba(139,151,255,0.14);
+ --shadow:0 1px 2px rgba(0,0,0,0.35),0 10px 30px -12px rgba(0,0,0,0.6);
+ --highlight:#2dd4bf;
+ --glow2:rgba(45,212,191,0.10);
+ --glow3:rgba(236,72,153,0.07);
+ --warn:#fbbf24;
+}
+[data-skin="aurora"][data-theme="light"]{
+ --bg:#f3f5fc;
+ --ink:#0f172a;
+ --muted:rgba(51,65,85,0.75);
+ --glass-bg:#ffffff;
+ --glass-bg-2:#eef1fb;
+ --glass-border:rgba(99,102,241,0.14);
+ --glass-border-soft:rgba(99,102,241,0.09);
+ --inputbg:#f1f3fb;
+ --inputline:rgba(99,102,241,0.20);
+ --top-bg:rgba(243,245,252,0.85);
+ --tabs-bg:rgba(255,255,255,0.94);
+ --shadow:0 1px 2px rgba(15,23,42,0.06),0 8px 24px -10px rgba(15,23,42,0.14);
+ --highlight:#0d9488;
+ --glow2:rgba(13,148,136,0.07);
+ --glow3:rgba(236,72,153,0.05);
+ --warn:#b45309;
+}
+:root{--radius:20px;--radius-sm:14px;--highlight:#2dd4bf;
+ --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+ --font-display:"Plus Jakarta Sans","Inter",system-ui,sans-serif}
+
+/* Typography */
+body{font-family:var(--font-ui);font-feature-settings:"cv11","ss01";letter-spacing:-0.005em;
+ background:
+  radial-gradient(900px 500px at 100% -10%,var(--glow1),transparent 60%),
+  radial-gradient(700px 420px at -10% 30%,var(--glow2),transparent 60%),
+  radial-gradient(600px 400px at 50% 110%,var(--glow3),transparent 60%),
+  var(--bg);
+ background-attachment:fixed}
+.top h1,.card h3,.big,.metric b,.mt-val,.tf-amount{font-family:var(--font-display)}
+.top{backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);padding:18px 20px 16px;box-shadow:none}
+.top h1{font-size:22px;font-weight:800;letter-spacing:-0.03em;display:flex;align-items:center;gap:10px;margin:0 0 3px}
+.top h1 .flag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:12px;font-size:19px;
+ background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.top p{font-size:12.5px;padding-left:44px}
+.card h3{font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.muted{font-size:13px}
+.big{font-size:40px;font-weight:800;letter-spacing:-0.04em;line-height:1.1}
+.metric b{font-size:19px;font-weight:700;letter-spacing:-0.02em}
+.metric > .muted{font-size:12px;font-weight:500;letter-spacing:.01em}
+
+/* Cards & spacing */
+main{padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
+.card{padding:20px;margin-bottom:18px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.card::before{background:linear-gradient(160deg,rgba(255,255,255,0.05),transparent 40%);opacity:1}
+.grid{gap:12px}
+.metric{background:var(--glass-bg-2);border:1px solid var(--glass-border-soft);border-radius:var(--radius-sm);padding:14px;box-shadow:none}
+[data-theme="light"] .metric{background:var(--glass-bg-2)}
+.metric .mi{font-family:'Material Symbols Outlined';font-size:18px;line-height:1;display:inline-grid;place-items:center;
+ width:30px;height:30px;border-radius:10px;margin-bottom:8px;font-variation-settings:'FILL' 1,'wght' 500;
+ color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.metric .mi.g{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+.metric .mi.r{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.metric .mi.t{color:var(--highlight);background:color-mix(in srgb,var(--highlight) 16%,transparent)}
+.metric .mi.y{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.metric:has(> .mi){display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.metric:has(> .mi) .mi{margin:0}
+.metric:has(> .mi) > :is(b,small){grid-column:1 / -1}
+
+/* Hero card: accent gradient */
+.card[data-ov-card="hero"]{
+ background:
+  radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 55%),
+  radial-gradient(90% 120% at 0% 100%,color-mix(in srgb,var(--highlight) 22%,transparent),transparent 60%),
+  var(--glass-bg);
+ border-color:color-mix(in srgb,var(--accent) 30%,transparent);padding:24px 20px 20px}
+.card[data-ov-card="hero"] .metric{background:color-mix(in srgb,var(--glass-bg) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+
+/* Profit / loss: green and red with arrows */
+:is(#net,#netGross,#todayPl,#pkPl,.mt-val,.txn .amt>b,#posPl,#posPlBefore).good::before{content:"▲";font-size:.55em;margin-right:.35em;vertical-align:.18em}
+:is(#net,#netGross,#todayPl,#pkPl,.mt-val,.txn .amt>b,#posPl,#posPlBefore).bad::before{content:"▼";font-size:.55em;margin-right:.35em;vertical-align:.12em}
+#net.good,#net.bad{text-shadow:0 0 28px color-mix(in srgb,currentColor 35%,transparent)}
+.pl-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px}
+#netGross.good{background:color-mix(in srgb,var(--good) 15%,transparent);padding:2px 9px;border-radius:999px}
+#netGross.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);padding:2px 9px;border-radius:999px}
+.txn .amt>b{font-family:var(--font-display);font-size:16px}
+.bar{height:10px;border:0}
+.bar>i{background:linear-gradient(90deg,var(--accent),var(--highlight))}
+.bar>i.full{background:linear-gradient(90deg,var(--good),var(--highlight))}
+
+/* Buttons & segmented controls */
+button.primary{border-radius:14px;font-weight:700;padding:15px;
+ background:linear-gradient(135deg,var(--primary-bg),color-mix(in srgb,var(--primary-bg) 70%,var(--highlight)));
+ box-shadow:0 8px 20px -8px color-mix(in srgb,var(--primary-bg) 70%,transparent)}
+.basis-bar{border-radius:14px}
+input,select{border-radius:12px;box-shadow:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+
+/* Bottom tab bar: pill behind the active tab */
+.tabs{backdrop-filter:saturate(160%) blur(16px);-webkit-backdrop-filter:saturate(160%) blur(16px);padding-top:6px}
+.tab,.tab.active,[data-theme="light"] .tab.active{border-top:0}
+.tab .tab-ico{width:52px;height:30px;display:grid;place-items:center;border-radius:999px;transition:background .2s,color .2s}
+.tab.active .tab-ico,[data-theme="light"] .tab.active .tab-ico{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+.tab.active{font-weight:700}
 </style>
 </head>
 <body>
@@ -914,7 +1036,7 @@ main{
  </div>
  <p class="muted" id="histSummary" style="margin:8px 0 0"></p>
  <div id="historyList"></div>
- <p class="note">Amounts follow the After tax / Before tax switch on the Overview. An after-tax loss is the loss minus the tax refund it triggers.</p>
+ <p class="note">Amounts follow the After tax / Before tax switch on the Overview. Losses show in full; the tax they get back appears as its own Tax refund entry.</p>
 </div>
 </section>
 
@@ -1026,6 +1148,10 @@ main{
 
  <label style="margin-top:10px">Pixel skin</label>
  <div class="theme-grid" id="skinGrid" role="group" aria-label="Theme skin">
+  <button type="button" class="theme-card" data-skin="aurora" onclick="setSkin('aurora')">
+   <div class="tc-preview"><i style="background:#0a0f1f"></i><i style="background:#182241"></i><i style="background:#8B7CFF"></i><i style="background:#2dd4bf"></i></div>
+   Aurora<small>Navy, violet &amp; teal · light and dark</small>
+  </button>
   <button type="button" class="theme-card" data-skin="classic" onclick="setSkin('classic')">
    <div class="tc-preview"><i style="background:#131313"></i><i style="background:#1e1f20"></i><i style="background:#8ab4f8"></i></div>
    Charcoal<small>Pixel dark · M3 surface</small>
@@ -1051,6 +1177,8 @@ main{
  <label style="margin-top:12px">Accent color</label>
 
  <div class="accent-row" id="accentSwatches">
+  <button type="button" class="accent-swatch" data-accent="#8B7CFF" style="background:#8B7CFF" title="Violet" onclick="setAccent('#8B7CFF')"></button>
+  <button type="button" class="accent-swatch" data-accent="#2DD4BF" style="background:#2DD4BF" title="Teal" onclick="setAccent('#2DD4BF')"></button>
   <button type="button" class="accent-swatch" data-accent="#8AB4F8" style="background:#8AB4F8" title="Pixel blue" onclick="setAccent('#8AB4F8')"></button>
   <button type="button" class="accent-swatch" data-accent="#1A73E8" style="background:#1A73E8" title="Google blue" onclick="setAccent('#1A73E8')"></button>
   <button type="button" class="accent-swatch" data-accent="#81C995" style="background:#81C995" title="Green" onclick="setAccent('#81C995')"></button>
@@ -1067,6 +1195,7 @@ main{
 
  <label style="margin-top:0">Pastel profit</label>
  <div class="chart-color-row" id="chartProfitSwatches">
+  <button type="button" class="chart-swatch" data-color="#34D399" style="background:#34D399" title="Emerald · #34D399 / light #047857" aria-label="Emerald #34D399" onclick="setChartProfitColor('#34D399')"></button>
   <button type="button" class="chart-swatch" data-color="#81C784" style="background:#81C784" title="Mint · #81C784 / light #1B5E20" aria-label="Mint #81C784" onclick="setChartProfitColor('#81C784')"></button>
   <button type="button" class="chart-swatch" data-color="#64B5F6" style="background:#64B5F6" title="Sky · #64B5F6 / light #0D47A1" aria-label="Sky #64B5F6" onclick="setChartProfitColor('#64B5F6')"></button>
   <button type="button" class="chart-swatch" data-color="#BA68C8" style="background:#BA68C8" title="Lavender · #BA68C8 / light #6A1B9A" aria-label="Lavender #BA68C8" onclick="setChartProfitColor('#BA68C8')"></button>
@@ -1083,8 +1212,8 @@ main{
  <div style="margin-top:10px">
   <label style="margin-top:0">Loss color</label>
   <div class="chart-color-row">
-   <button type="button" class="chart-swatch locked" style="background:#FF453A" title="Loss #FF453A" disabled aria-label="Loss always red #FF453A"></button>
-   <span class="muted" style="font-size:12px">Always red · #FF453A</span>
+   <button type="button" class="chart-swatch locked" style="background:#F87171" title="Loss red" disabled aria-label="Loss always red"></button>
+   <span class="muted" style="font-size:12px">Always red · #F87171 dark / #DC2626 light</span>
   </div>
  </div>
  <label for="country">Country</label>
@@ -1123,8 +1252,8 @@ main{
   </select>
   <label for="usFiling">Filing status (sets the LT 0% bracket)</label>
   <select id="usFiling" onchange="saveSettings()">
-   <option value="single">Single — $47,025</option>
-   <option value="mfj">Married filing jointly — $94,050</option>
+   <option value="single">Single — $49,450 (2026)</option>
+   <option value="mfj">Married filing jointly — $98,900 (2026)</option>
   </select>
   <label class="chk"><input type="checkbox" id="usNiit" onchange="saveSettings()"><span>Add 3.8% NIIT (applies above $200k / $250k MAGI)</span></label>
   <p class="note">ST marginal · LT 0/15/20%</p>
@@ -1140,7 +1269,7 @@ main{
   <p class="note">AEA £3,000 · 18%/24%</p>
  </div>
  <div id="frSettings" style="display:none">
-  <p class="note">PFU 30% flat</p>
+  <p class="note">PFU flat tax: 31.4% from 2026 (30% before)</p>
  </div>
  <div id="jpSettings" style="display:none">
   <p class="note">20.315% separate taxation</p>
@@ -1234,9 +1363,10 @@ main{
 
 <script>
 const KEY='deTaxTrackerV2';
-const DEFAULTS={country:'DE',theme:'dark',skin:'classic',accent:'#8AB4F8',chartProfit:'#81C784',chartLoss:'#ff453a',allowance:1000,allowUsed:0,church:0,startStock:0,startOther:0,ltcgExempt:125000,ltcgUsed:0,inCess:true,usMarginal:22,usLtRate:15,usFiling:'single',usNiit:false,ukBand:18,ukAEA:3000,basis:'net',overviewOrder:null,lastTab:'dashboard',lastYear:null,weekOfMonth:1,periodMonth:null,customFrom:'',customTo:'',monthlyGoal:0,formDraft:null,hSearch:'',hKind:'all',hEmotion:'all',hMonth:'all',hAll:false,hCountry:'auto',hTag:'all',hBroker:'all',scrollY:0,pinQuickToday:true};
+const DEFAULTS={country:'DE',theme:'dark',skin:'aurora',accent:'#8B7CFF',chartProfit:'#34D399',chartLoss:'#ff453a',allowance:1000,allowUsed:0,church:0,startStock:0,startOther:0,ltcgExempt:125000,ltcgUsed:0,inCess:true,usMarginal:22,usLtRate:15,usFiling:'single',usNiit:false,ukBand:18,ukAEA:3000,basis:'net',overviewOrder:null,lastTab:'dashboard',lastYear:null,weekOfMonth:1,periodMonth:null,customFrom:'',customTo:'',monthlyGoal:0,formDraft:null,hSearch:'',hKind:'all',hEmotion:'all',hMonth:'all',hAll:false,hCountry:'auto',hTag:'all',hBroker:'all',scrollY:0,pinQuickToday:true};
 const FX_CURRENCIES=['EUR','USD','GBP','JPY','INR','CNY','CHF','CAD','AUD','HKD','SGD','KRW','SEK','NOK','DKK','PLN','BRL','MXN','TRY','ZAR'];
-const CHART_LOSS_FIXED='#ff453a';
+const CHART_LOSS_FIXED='#ff453a'; // legacy; loss colour now comes from lossColor()
+const lossColor=()=>resolveThemeMode()==='light'?'#DC2626':'#F87171';
 const KINDS_DE={stockGain:'Stock gain',stockLoss:'Stock loss',otherGain:'Other gain',otherLoss:'Other loss',taxRefund:'Tax refund'};
 const KINDS_IN={stcg:'STCG (≤12 mo)',ltcg:'LTCG (>12 mo)',stcl:'STCL (short-term loss)',ltcl:'LTCL (long-term loss)',taxRefund:'Tax refund'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1249,7 +1379,7 @@ const COUNTRIES={
  JP:{flag:'🇯🇵',name:'Japan',currency:'JPY',locale:'ja-JP',sub:'Listed shares • 20.315%'},
  IN:{flag:'🇮🇳',name:'India',currency:'INR',locale:'en-IN',sub:'STCG • LTCG • ₹1.25L exemption'},
  GB:{flag:'🇬🇧',name:'United Kingdom',currency:'GBP',locale:'en-GB',sub:'CGT • £3,000 AEA • 18/24%'},
- FR:{flag:'🇫🇷',name:'France',currency:'EUR',locale:'fr-FR',sub:'PFU flat tax 30%'}
+ FR:{flag:'🇫🇷',name:'France',currency:'EUR',locale:'fr-FR',sub:'PFU flat tax 31.4%'}
 };
 const US_KINDS={shortGain:'ST gain (≤1 yr)',longGain:'LT gain (>1 yr)',shortLoss:'ST loss',longLoss:'LT loss',taxRefund:'Tax refund'};
 const SIMPLE_KINDS={gain:'Capital gain',loss:'Capital loss',taxRefund:'Tax refund'};
@@ -1344,8 +1474,18 @@ function loadState(){
   txns:Array.isArray(s.txns)?s.txns:[],
   positions:Array.isArray(s.positions)?s.positions:[],
   watchlist:normalizeWatchlist(s.watchlist),
-  settings:Object.assign({},DEFAULTS,s.settings||{})
+  settings:migrateDesign(Object.assign({},DEFAULTS,s.settings||{}))
  };
+}
+// One-time move to the 2026 look: only settings still on the old defaults change,
+// so a skin, accent or profit colour the user picked on purpose is kept.
+function migrateDesign(st){
+ if(st.designV2)return st;
+ if(!st.skin||st.skin==='classic')st.skin='aurora';
+ if(!st.accent||String(st.accent).toUpperCase()==='#8AB4F8')st.accent='#8B7CFF';
+ if(!st.chartProfit||String(st.chartProfit).toUpperCase()==='#81C784')st.chartProfit='#34D399';
+ st.designV2=true;
+ return st;
 }
 function persist(){_lc={};try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast('Could not save — browser storage is full or blocked.')}}
 
@@ -1426,7 +1566,7 @@ function runLedger(year,limit,excludeId){
 }
 const ledger=year=>_lc[year]||(_lc[year]=runLedger(year));
 // value of one entry on a chosen basis (gains +, losses -).
-// gain: entered after tax.  loss: entered before tax; after tax = loss minus the refund it triggers.
+// gain: entered after tax.  loss: entered before tax; its refund is logged as a separate Tax refund entry.
 function val(x,basis){
  const a=+x.amount||0;
  if(!isGain(x.kind)&&!isLoss(x.kind))return 0;
@@ -1434,24 +1574,33 @@ function val(x,basis){
   // Gross-entry countries: net = gross − estimated tax on gains (year-level exemptions land in the summary).
   if(isLoss(x.kind))return -a;
   if(basis==='gross')return a;
-  return a*(1-rateForKind(x.kind,txnCountry(x)));
+  return a*(1-rateForKind(x.kind,txnCountry(x),yearOf(x.date)));
  }
  const row=ledger(yearOf(x.date)).rows[x.id];
  if(isGain(x.kind))return basis==='net'?a:(row?row.gross:a);
- return -(basis==='net'?a-(row?row.refund:0):a);
+ // A loss counts in full on both bases. The tax it gets back is counted once, through its own
+ // "Tax refund" entry, the same way as the yearly total, so it is never added twice.
+ return -a;
 }
 /* Per-kind estimated tax rate (per-trade display; year-level exemptions handled in genericCalc) */
-function rateForKind(kind,code){
+function rateForKind(kind,code,year){
  code=code||country();
  if(code==='US')return kind==='shortGain'?(+state.settings.usMarginal||22)/100:(+state.settings.usLtRate||15)/100;
  if(code==='JP')return 0.20315;
  if(code==='GB')return (+state.settings.ukBand||18)/100;
- if(code==='FR')return 0.30;
+ if(code==='FR')return frRate(year);
  if(code==='CN')return 0;
  if(code==='IN')return kind==='ltcg'?taxRates().ltcg:taxRates().stcg;
  return taxRates().total;
 }
-function usThreshold(){return state.settings.usFiling==='mfj'?94050:47025}
+// Top of the 0% long-term bracket (taxable income), by tax year
+const US_LT0={2024:[47025,94050],2025:[48350,96700],2026:[49450,98900]};
+function usThreshold(year){
+ const ys=Object.keys(US_LT0).map(Number),y=Math.min(Math.max(year||new Date().getFullYear(),Math.min(...ys)),Math.max(...ys));
+ return US_LT0[y][state.settings.usFiling==='mfj'?1:0];
+}
+// France PFU: 12.8% income tax + social charges (17.2% → 18.6% from 2026 income)
+const frRate=year=>(year||new Date().getFullYear())>=2026?0.314:0.30;
 /* Correct per-country capital-gains math for US / CN / JP / GB / FR (amounts entered before tax) */
 function genericCalc(year){
  const code=country(),st=state.settings,R=taxRates(),m=money;
@@ -1466,8 +1615,8 @@ function genericCalc(year){
  const grossGains=gain,grossLosses=loss,grossPL=gain-loss,lossUsed=Math.min(gain,loss);
  let allowance=0,allowanceUsed=0,taxable=0,totalTax=0,lines=[],note='';
  if(code==='US'){
-  // 2025: ST at marginal rate; LT 0% ≤ $47,025 single / $94,050 MFJ, then 15% or 20%.
-  const marg=(+st.usMarginal||22)/100,lt=(+st.usLtRate||15)/100,thr=usThreshold();
+  // ST at marginal rate; LT 0% up to the year's threshold (2026: $49,450 single / $98,900 MFJ), then 15% or 20%.
+  const marg=(+st.usMarginal||22)/100,lt=(+st.usLtRate||15)/100,thr=usThreshold(year);
   let nst=shortGain-shortLoss,nlt=longGain-longLoss;      // ST nets ST, LT nets LT
   if(nst<0){nlt+=nst;nst=0}                                // net ST loss offsets LT
   if(nlt<0){nst+=nlt;nlt=0}                                // net LT loss offsets ST
@@ -1479,7 +1628,7 @@ function genericCalc(year){
   totalTax=stTax+ltTax+niitTax;
   lines=[['Net ST gain (≤1 yr)',m(nst)],['Net LT gain (>1 yr)',m(nlt)],['LT taxed at 0% (bracket)',m(-allowanceUsed)],['ST tax @ '+pct2(marg),m(stTax)],['LT tax @ '+pct2(lt),m(ltTax)]];
   if(st.usNiit)lines.push(['NIIT @ 3.8%',m(niitTax)]);
-  note=`US estimate (2025): ST at your marginal ${pct2(marg)}, LT 0% up to ${m(thr)} then ${pct2(lt)}. Netting ST↔ST, LT↔LT, then net ST vs net LT. NIIT${st.usNiit?' included':' not included'}; wash sales not modeled.`;
+  note=`US estimate (${year}): ST at your marginal ${pct2(marg)}, LT 0% up to ${m(thr)} then ${pct2(lt)}. The 0% band counts your other taxable income too, so this assumes the gains are your only income. Netting ST↔ST, LT↔LT, then net ST vs net LT. NIIT${st.usNiit?' included':' not included'}; wash sales not modeled.`;
  }else if(code==='GB'){
   // 2024/25+: £3,000 AEA, 18% basic / 24% higher on shares. Losses offset gains, carry forward; AEA use-it-or-lose-it.
   const band=(+st.ukBand||18)/100,A=+st.ukAEA||3000;
@@ -1496,11 +1645,12 @@ function genericCalc(year){
   lines=[['Net gains',m(taxable)],['Tax @ 20.315% (15+5+0.315)',m(totalTax)]];
   note='Japan estimate: listed shares taxed separately at 20.315%. No offset against salary; losses carry forward up to 3 years if you file.';
  }else if(code==='FR'){
-  // PFU: 12.8% income tax + 17.2% social contributions = 30% flat.
+  // PFU: 12.8% income tax + social contributions (17.2%, 18.6% from 2026) = 30% / 31.4% flat.
+  const fr=frRate(year);
   taxable=Math.max(0,gain-loss);
-  totalTax=taxable*0.30;
-  lines=[['Net gains',m(taxable)],['PFU flat tax @ 30% (12.8+17.2)',m(totalTax)]];
-  note='France estimate: PFU 30% on securities gains. Progressive-scale opt-in, holding allowances and PEA not modeled.';
+  totalTax=taxable*fr;
+  lines=[['Net gains',m(taxable)],['PFU flat tax @ '+pct2(fr)+' (12.8+'+(fr>0.3?'18.6':'17.2')+')',m(totalTax)]];
+  note='France estimate: PFU '+pct2(fr)+' on securities gains. Progressive-scale opt-in, holding allowances and PEA not modeled.';
  }else if(code==='CN'){
   // Gains on listed A-shares exempt from individual income tax (extended policy) → 0%.
   taxable=0;totalTax=0;
@@ -1530,8 +1680,10 @@ function calcYear(year){
   let stNet=stcg-stcl;
   let ltNet=ltcg-ltcl;
   let stCarry=0,ltCarry=0;
-  if(stNet<0){ltNet+=stNet;stCarry=-Math.min(0,ltNet);stNet=0;if(ltNet<0){ltCarry=-ltNet;ltNet=0}}
+  // LTCL can only offset LTCG; leftover LTCL carries forward as long-term loss
   if(ltNet<0){ltCarry=-ltNet;ltNet=0}
+  // leftover STCL may offset remaining LTCG; the rest carries forward as short-term loss
+  if(stNet<0){const use=Math.min(-stNet,ltNet);ltNet-=use;stCarry=-stNet-use;stNet=0}
   const exempt=Math.max(0,(+state.settings.ltcgExempt||125000)-(+state.settings.ltcgUsed||0));
   const ltcgTaxable=Math.max(0,ltNet-exempt);
   const exemptionUsed=Math.min(exempt,ltNet);
@@ -1580,7 +1732,7 @@ function monthlyData(year,R){
   const i=Math.min(11,Math.max(0,(+String(x.date).slice(5,7)||1)-1)),a=+x.amount||0,o=m[i];
   o.n++;
   if(isGain(x.kind)){
-   if(isGross()){const rate=rateForKind(x.kind);o.gross+=a;o.net+=a*(1-rate)}
+   if(isGross()){const rate=rateForKind(x.kind,country(),year);o.gross+=a;o.net+=a*(1-rate)}
    else{o.net+=a;o.gross+=(lg.rows[x.id]||{gross:a/R.nf}).gross}
   }
   else if(isLoss(x.kind)){o.net-=a;o.gross-=a}
@@ -1601,11 +1753,11 @@ function entryNoteGain(k){
   :`STCG taxed at ${pctFmt(R.stcg)}. Enter the full gain before tax.`}
  if(code==='US')return k==='shortGain'
   ?`Short-term gains are taxed at your marginal rate (${pct2((+state.settings.usMarginal||22)/100)}). Enter the full gain before tax.`
-  :`Long-term gains: 0% up to ${money(usThreshold())}, then ${pct2((+state.settings.usLtRate||15)/100)}. Enter the full gain before tax.`;
+  :`Long-term gains: 0% up to ${money(usThreshold(yearOf($('date')&&$('date').value||today())))}, then ${pct2((+state.settings.usLtRate||15)/100)}. Enter the full gain before tax.`;
  if(code==='CN')return 'Gains on listed A-shares are currently exempt from individual income tax — the tax estimate is 0%. Enter the full gain.';
  if(code==='JP')return 'Gains on listed shares are taxed at a flat 20.315%. Enter the full gain before tax.';
  if(code==='GB')return `Gains above the annual exempt amount (${money(+state.settings.ukAEA||3000)}) are taxed at ${pct2((+state.settings.ukBand||18)/100)}. Enter the full gain before tax.`;
- if(code==='FR')return 'Securities gains are taxed at the flat PFU of 30% (12.8% income tax + 17.2% social contributions). Enter the full gain before tax.';
+ if(code==='FR')return 'Securities gains are taxed at the flat PFU of 31.4% from 2026 (12.8% income tax + 18.6% social contributions; 30% before). Enter the full gain before tax.';
  return '';
 }
 function entryNoteLoss(k){
@@ -1664,8 +1816,8 @@ function accentInk(hex){
  return L>0.55?'#000000':'#ffffff';
 }
 function applyAccent(){
- const acc=String(state.settings.accent||DEFAULTS.accent||'#8AB4F8').trim();
- const hex=/^#[0-9A-Fa-f]{6}$/.test(acc)?acc:'#8AB4F8';
+ const acc=String(state.settings.accent||DEFAULTS.accent||'#8B7CFF').trim();
+ const hex=/^#[0-9A-Fa-f]{6}$/.test(acc)?acc:'#8B7CFF';
  const root=document.documentElement;
  const ink=accentInk(hex);
  root.style.setProperty('--accent',hex);
@@ -1684,7 +1836,7 @@ function applyAccent(){
 }
 function applySkin(){
  const skin=state.settings.skin||'classic';
- const valid=['classic','onyx','midnight','white','sand'];
+ const valid=['aurora','classic','onyx','midnight','white','sand'];
  const s=valid.includes(skin)?skin:'classic';
  document.documentElement.dataset.skin=s;
  document.querySelectorAll('#skinGrid .theme-card').forEach(btn=>{
@@ -1726,7 +1878,7 @@ function applyTheme(){
  applyChartColors();
 }
 function setSkin(skin){
- const valid=['classic','onyx','midnight','white','sand'];
+ const valid=['aurora','classic','onyx','midnight','white','sand'];
  state.settings.skin=valid.includes(skin)?skin:'classic';
  // Convenience: picking White/Sand nudges toward light mode if currently pure dark manual
  if((skin==='white'||skin==='sand')&&state.settings.theme==='dark'){
@@ -1747,6 +1899,7 @@ function setAccent(color){
    Light variants chosen for WCAG AA ≥4.5:1 on white / #f2f2f7.
    Dark variants ≥4.5:1 on black / #1c1c1e. */
 const PASTEL_PALETTE={
+ '#34D399':{name:'Emerald',dark:'#34D399',light:'#047857'},
  '#81C784':{name:'Mint',dark:'#81C784',light:'#1B5E20'},
  '#64B5F6':{name:'Sky',dark:'#64B5F6',light:'#0D47A1'},
  '#BA68C8':{name:'Lavender',dark:'#BA68C8',light:'#6A1B9A'},
@@ -1759,8 +1912,8 @@ const PASTEL_PALETTE={
  '#CE93D8':{name:'Lilac',dark:'#CE93D8',light:'#6A1B9A'}
 };
 function chartProfitColor(){
- const c=String(state.settings.chartProfit||DEFAULTS.chartProfit||'#81C784').trim().toUpperCase();
- const norm=/^#[0-9A-F]{6}$/.test(c)?c:'#81C784';
+ const c=String(state.settings.chartProfit||DEFAULTS.chartProfit||'#34D399').trim().toUpperCase();
+ const norm=/^#[0-9A-F]{6}$/.test(c)?c:'#34D399';
  // normalize key lookup
  const key=Object.keys(PASTEL_PALETTE).find(k=>k.toUpperCase()===norm)||norm;
  return key;
@@ -1790,7 +1943,7 @@ function applyChartColors(){
  const base=chartProfitColor();
  const profit=resolveProfitColor(base);
  // Loss is intentionally fixed — never user-configurable
- const loss=CHART_LOSS_FIXED;
+ const loss=lossColor();
  state.settings.chartLoss=loss;
  const root=document.documentElement;
  const theme=resolveThemeMode();
@@ -1888,8 +2041,8 @@ function applyCountryUI(){
  const map={de:'deSettings',in:'inSettings',us:'usSettings',gb:'gbSettings',fr:'frSettings',jp:'jpSettings',cn:'cnSettings'};
  Object.values(map).forEach(id=>{const el=$(id);if(el)el.style.display='none'});
  const sel=$(map[code.toLowerCase()]);if(sel)sel.style.display='';
- $('appTitle').textContent=prof.flag+' '+prof.name+' Trade Tracker';
- $('appSubtitle').textContent=prof.sub;
+ $('appTitle').innerHTML='<span class="flag" aria-hidden="true">'+prof.flag+'</span>Trade Tracker';
+ $('appSubtitle').textContent=prof.name+' · '+prof.sub;
  const allowNames={DE:'Sparer-Pauschbetrag',IN:'LTCG exemption',US:'LT 0% bracket',GB:'Annual exempt amount',FR:'Annual exemption',JP:'Annual exemption',CN:'Exemption'};
  $('allowTitle').textContent=allowNames[code]||'Annual exemption';
  const pots=$('lossPotsCard');
@@ -1916,11 +2069,11 @@ function applyCountryUI(){
  const MODEL_NOTES={
   DE:'Tax model: 25% Abgeltungsteuer plus 5.5% solidarity surcharge on that tax. With church tax (8/9%) the base rate is reduced to 25% ÷ (1 + 25% × church rate), the statutory adjustment. Gains are entered after tax. The year is replayed in date order: the first gains use up the Sparer-Pauschbetrag and any loss pots tax-free (after tax = before tax), and only the rest is grossed up with the combined rate. Losses are entered before tax and refund the tax already paid on earlier gains. Losses are offset before the Sparer-Pauschbetrag. Stock-sale losses only offset stock-sale gains; other capital losses offset any capital gain. Estimates only — your bank\'s figures and your tax return are what count.',
   IN:'Tax model (India, listed equity): STCG 20% + optional 4% cess on gains held ≤ 12 months. LTCG 12.5% + optional 4% cess on gains held > 12 months, after the annual exemption (default ₹1.25 lakh). You choose STCG or LTCG when logging a trade. STCL offsets STCG then LTCG; LTCL offsets LTCG only. Amounts are entered before tax. Estimates only — your ITR and broker statements are what count.',
-  US:'Tax model (US, 2025): short-term gains taxed at your marginal ordinary rate (setting, default 22%). Long-term gains 0% up to $47,025 (single) / $94,050 (MFJ), then 15% or 20% (setting). Netting: ST losses offset ST gains, LT losses offset LT gains, then net ST offsets net LT; excess capital losses carry forward (the $3,000/yr offset against ordinary income is not modeled). Optional 3.8% NIIT above $200k/$250k MAGI. Wash-sale rule not modeled. Amounts entered before tax. Estimates only.',
+  US:'Tax model (US): short-term gains taxed at your marginal ordinary rate (setting, default 22%). Long-term gains 0% up to $49,450 (single) / $98,900 (MFJ) in 2026 ($48,350 / $96,700 in 2025), then 15% or 20% (setting). Netting: ST losses offset ST gains, LT losses offset LT gains, then net ST offsets net LT; excess capital losses carry forward (the $3,000/yr offset against ordinary income is not modeled). Optional 3.8% NIIT above $200k/$250k MAGI. Wash-sale rule not modeled. Amounts entered before tax. Estimates only.',
   CN:'Tax model (China): gains on listed A-shares are currently exempt from individual income tax (policy extended), so the estimate is 0%. Dividends are 20% with relief for holdings > 1 year (not modeled). Amounts entered before tax. Estimates only.',
   JP:'Tax model (Japan): gains on listed shares are taxed separately from salary at 20.315% (15% income tax + 5% local inhabitant tax + 0.315% reconstruction surtax). No exemption and no offset against salary. Losses offset gains in the same year and carry forward up to 3 years if you file a final return. Amounts entered before tax. Estimates only.',
   GB:'Tax model (UK, 2024/25+): capital gains above the annual exempt amount (£3,000) are taxed at 18% (basic) or 24% (higher) for shares. Losses offset gains and carry forward; the AEA is use-it-or-lose-it. Amounts entered before tax. Estimates only.',
-  FR:'Tax model (France): securities gains are taxed at the flat PFU of 30% (12.8% income tax + 17.2% social contributions). The progressive-scale opt-in, holding-period allowances and the PEA wrapper are not modeled. Amounts entered before tax. Estimates only.'
+  FR:'Tax model (France): securities gains are taxed at the flat PFU of 31.4% from 2026 (12.8% income tax + 18.6% social contributions; 30% before 2026). The progressive-scale opt-in, holding-period allowances and the PEA wrapper are not modeled. Amounts entered before tax. Estimates only.'
  };
  const note=$('modelNote');
  if(note)note.textContent=MODEL_NOTES[code]||MODEL_NOTES.DE;
@@ -2116,7 +2269,7 @@ function syncAmounts(){
 }
 function resetForm(){
  editingId=null;src='net';
- $('date').value=today();$('desc').value='';if($('emotion'))$('emotion').value='';if($('notes'))$('notes').value='';if($('tags'))$('tags').value='';if($('broker'))$('broker').value='';$('amtNet').value='';$('amtGross').value='';$('addRefund').checked=false;
+ $('date').value=today();$('desc').value='';if($('emotion'))$('emotion').value='';if($('notes'))$('notes').value='';if($('tags'))$('tags').value='';if($('broker'))$('broker').value='';$('amtNet').value='';$('amtGross').value='';$('addRefund').checked=true;
  $('formTitle').textContent='Add trade';$('saveBtn').textContent='Save trade';$('cancelEdit').style.display='none';
  clearFormDraft();
  onKindChange();
@@ -2376,13 +2529,13 @@ function periodWindow(offsetPeriods){
  // offsetPeriods: 0 = current, 1 = previous equal-length window
  const off=offsetPeriods||0;
  if(periodMode==='wm'){
-  const y=+$('year').value||new Date().getFullYear();
+  let y=+$('year').value||new Date().getFullYear();
   let m=$('periodMonth')?+$('periodMonth').value:new Date().getMonth();
   let w=weekOfMonth;
   if(off){
    w-=off;
    while(w<1){
-    m-=1;if(m<0){m=11;/* year stays tax-year UI; still use y */}
+    m-=1;if(m<0){m=11;y-=1}
     const prevWeeks=getMonthWorkWeeks(y,m);
     w+=Math.max(prevWeeks.length,1);
    }
@@ -2840,10 +2993,10 @@ function ensureKpiShell(){
  const box=$('kpis'); if(!box)return;
  if(box.dataset.shell==='1')return;
  box.innerHTML=
-  '<div class="metric"><span class="muted">Gains · after tax</span><b id="kpiNetGains">—</b></div>'+
-  '<div class="metric"><span class="muted">Gains · before tax</span><b id="kpiGrossGains">—</b></div>'+
-  '<div class="metric"><span class="muted">Losses booked</span><b id="kpiGrossLosses">—</b></div>'+
-  '<div class="metric"><span class="muted">Losses used</span><b id="kpiLossUsed">—</b></div>';
+  '<div class="metric"><span class="mi g" aria-hidden="true">trending_up</span><span class="muted">Gains · after tax</span><b id="kpiNetGains">—</b></div>'+
+  '<div class="metric"><span class="mi t" aria-hidden="true">savings</span><span class="muted">Gains · before tax</span><b id="kpiGrossGains">—</b></div>'+
+  '<div class="metric"><span class="mi r" aria-hidden="true">trending_down</span><span class="muted">Losses booked</span><b id="kpiGrossLosses">—</b></div>'+
+  '<div class="metric"><span class="mi y" aria-hidden="true">shield</span><span class="muted">Losses used</span><b id="kpiLossUsed">—</b></div>';
  box.dataset.shell='1';
 }
 function ensurePeriodKpiShell(){
@@ -2948,13 +3101,13 @@ function renderToday(basis){
  if(box){
   if(box.dataset.shell!=='1'){
    box.innerHTML=
-    '<div class="metric"><span class="muted">P/L today</span><b id="todayPl">—</b></div>'+
-    '<div class="metric"><span class="muted">Trades</span><b id="todayTrades">—</b><small id="todayTradesSub"></small></div>';
+    '<div class="metric"><span class="mi" aria-hidden="true">today</span><span class="muted">P/L today</span><b id="todayPl">—</b></div>'+
+    '<div class="metric"><span class="mi t" aria-hidden="true">swap_vert</span><span class="muted">Trades</span><b id="todayTrades">—</b><small id="todayTradesSub"></small></div>';
    box.dataset.shell='1';
   }
   rollNumber($('todayPl'),pl,{key:'todayPl',format:money,className:cls(pl)});
   if($('todayTrades')){$('todayTrades').textContent=String(trades.length);$('todayTrades').className=trades.length?'':'dim'}
-  setMetricSub('todayTradesSub',trades.length?(wins+' wins · '+losses+' losses'):'No trades yet today');
+  setMetricSub('todayTradesSub',trades.length?(wins+(wins===1?' win':' wins')+' · '+losses+(losses===1?' loss':' losses')):'No trades yet today');
  }
  if($('todayHint'))$('todayHint').textContent=trades.length
   ?'Session restores your last tab, year, filters and draft form automatically.'
@@ -3130,6 +3283,12 @@ function equitySVG(series){
   <text x="${W-padR}" y="${H-6}" text-anchor="end" class="cl">${escapeHtml(series[series.length-1].date.slice(5))}</text>
  </svg>`;
 }
+// true when b is the next weekday after a (Fri → Mon counts as consecutive)
+function nextTradingDay(a,b){
+ const d=new Date(a+'T12:00:00');
+ do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);
+ return isoDay(d)===b;
+}
 function computeStreaks(year,basis){
  const series=equitySeries(year,basis);
  const dayMap={};
@@ -3142,9 +3301,7 @@ function computeStreaks(year,basis){
    if(v>0){greenDays++;greenStreak++;bestGreen=Math.max(bestGreen,greenStreak)}
    else greenStreak=0;
    if(lastDate){
-    const prev=new Date(lastDate+'T12:00:00'),cur=new Date(d+'T12:00:00');
-    const diff=Math.round((cur-prev)/86400000);
-    if(diff===1){tradeStreak++;bestTrade=Math.max(bestTrade,tradeStreak)}
+    if(nextTradingDay(lastDate,d)){tradeStreak++;bestTrade=Math.max(bestTrade,tradeStreak)}
     else{tradeStreak=1;bestTrade=Math.max(bestTrade,1)}
    }else{tradeStreak=1;bestTrade=1}
    lastDate=d;
@@ -3160,8 +3317,7 @@ function computeStreaks(year,basis){
  if(dates.length){
   curTrade=1;
   for(let i=dates.length-1;i>0;i--){
-   const prev=new Date(dates[i-1]+'T12:00:00'),cur=new Date(dates[i]+'T12:00:00');
-   if(Math.round((cur-prev)/86400000)===1)curTrade++;else break;
+   if(nextTradingDay(dates[i-1],dates[i]))curTrade++;else break;
   }
  }
  return {greenDays,activeDays,bestGreen,bestTrade,curGreen,curTrade,final:series.length?series[series.length-1].cum:0};
@@ -3257,22 +3413,24 @@ function logPositionAsTrade(){
  }else if(isLoss){
   src='gross';$('amtGross').value=abs.toFixed(2);syncAmounts();
  }else{
-  src='net';
-  // DE gains entered after tax — approximate net
-  const R=taxRates();
-  $('amtNet').value=r2(abs*(1-R.total)).toFixed(2);syncAmounts();
+  // DE gains: enter the before-tax P/L and let the ledger work out the after-tax amount
+  // (uses the open allowance and loss pots instead of assuming the full tax rate).
+  src='gross';$('amtGross').value=abs.toFixed(2);syncAmounts();
  }
  if($('notes'))$('notes').value=`From position · ${sellShares} sh @ avg ${cost.toFixed(4)} · exit ${px}`;
  toast('Review amount & category, then save.');
 }
 /* 2026 DE Einkommensteuer single (simplified brackets for Günstigerprüfung sketch) */
 function deIncomeTax2026(zvE){
- // Approximate progressive schedule 2026 (Grundtabelle) — simplified piecewise
- if(zvE<=12348)return 0;
- if(zvE<=17799){const y=(zvE-12348)/10000;return (922.98*y+1400)*y}
- if(zvE<=69979){const y=(zvE-17799)/10000;return (181.19*y+2397)*y+1025.38}
- if(zvE<=277825)return 0.42*zvE-10636.31;
- return 0.45*zvE-18971.06;
+ // § 32a EStG 2026 Grundtabelle (single). zvE and tax are rounded down to whole euros.
+ zvE=Math.floor(Math.max(0,zvE));
+ let t;
+ if(zvE<=12348)t=0;
+ else if(zvE<=17799){const y=(zvE-12348)/10000;t=(914.51*y+1400)*y}
+ else if(zvE<=69878){const z=(zvE-17799)/10000;t=(173.10*z+2397)*z+1034.87}
+ else if(zvE<=277825)t=0.42*zvE-11135.63;
+ else t=0.45*zvE-19470.38;
+ return Math.floor(t);
 }
 function calcGuenstiger(){
  const income=Math.max(0,parseFloat($('gpIncome')?$('gpIncome').value:0)||0);
@@ -3282,7 +3440,8 @@ function calcGuenstiger(){
  const taxableFlat=Math.max(0,gains-allow);
  const flat=taxableFlat*R.total;
  const taxWithout=deIncomeTax2026(income);
- const taxWith=deIncomeTax2026(income+gains);
+ // The Sparer-Pauschbetrag also applies under the progressive scale, so only gains above it are added.
+ const taxWith=deIncomeTax2026(income+taxableFlat);
  const prog=Math.max(0,taxWith-taxWithout);
  if($('gpFlat'))$('gpFlat').textContent=money(flat);
  if($('gpProg'))$('gpProg').textContent=money(prog);
@@ -3292,7 +3451,7 @@ function calcGuenstiger(){
   else if(flat+1<prog){$('gpWinner').textContent='Abgeltungsteuer (−'+money(prog-flat)+')';$('gpWinner').className='good'}
   else {$('gpWinner').textContent='Similar';$('gpWinner').className='dim'}
  }
- if($('gpNote'))$('gpNote').textContent=`Flat uses your Settings rate (${pctFmt(R.total)}) after remaining allowance ${money(allow)}. Progressive sketch uses 2026 Grundtabelle on income + gains (no Soli nuance on progressive).`;
+ if($('gpNote'))$('gpNote').textContent=`Flat uses your Settings rate (${pctFmt(R.total)}) after remaining allowance ${money(allow)}. Progressive sketch uses the 2026 Grundtabelle on income + gains above the allowance (no Soli or church tax on the progressive side).`;
 }
 function calcVorab(){
  const value=Math.max(0,parseFloat($('vpValue')?$('vpValue').value:0)||0);

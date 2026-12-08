@@ -1,12 +1,12 @@
 {
   "name": "Trade Tracker",
-  "short_name": "Tax Tracker",
+  "short_name": "Trade Tracker",
   "description": "Capital gains tracker for Germany and India",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111827",
-  "theme_color": "#111827",
+  "background_color": "#0a0f1f",
+  "theme_color": "#0a0f1f",
   "icons": [
     {
       "src": "web-app-manifest-192x192.png",
