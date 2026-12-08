@@ -72,7 +72,7 @@ class ScreenshotTest {
                 scenario.onActivity { a ->
                     val vm = ViewModelProvider(a)[AppViewModel::class.java]
                     if (mode == "dark") vm.parseBackup(sampleBackup())?.let { vm.restoreBackup(it) }
-                    // "dark" = Royal gold, "light" = Bright sky
+                    // "dark" = Black & gold, "light" = Bright sky
                     vm.updateSettings { it.copy(theme = mode) }
                 }
                 Thread.sleep(5500)

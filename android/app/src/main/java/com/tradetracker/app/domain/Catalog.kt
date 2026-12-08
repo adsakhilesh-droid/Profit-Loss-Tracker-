@@ -74,7 +74,7 @@ object Catalog {
         "SGD", "KRW", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN", "TRY", "ZAR",
     )
 
-    /** Green for profit and red for loss (Royal gold / Bright sky shades). */
+    /** Green for profit and red for loss (Black & gold / Bright sky shades). */
     const val PROFIT_COLOR = 0xFF4ADE80L
     const val PROFIT_COLOR_LIGHT = 0xFF0F9D58L
     const val LOSS_COLOR = 0xFFFF6B6BL

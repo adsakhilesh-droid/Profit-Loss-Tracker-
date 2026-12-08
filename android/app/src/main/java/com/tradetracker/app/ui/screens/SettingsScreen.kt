@@ -158,7 +158,7 @@ fun SettingsScreen(ctx: ScreenContext) {
             SectionCard("Look", subtitle = "Each page has its own colour; profit stays green and loss red") {
                 DropdownField(
                     "Theme",
-                    listOf("dark" to "Royal gold (dark)", "light" to "Bright sky (light)", "system" to "Follow phone (dark: Royal gold, light: Bright sky)"),
+                    listOf("dark" to "Black & gold (dark)", "light" to "Bright sky (light)", "system" to "Follow phone (dark: Black & gold, light: Bright sky)"),
                     s.theme, { v -> upd { it.copy(theme = v) } },
                 )
             }

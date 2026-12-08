@@ -32,25 +32,25 @@ fun parseHex(hex: String, fallback: Color): Color = try {
 } catch (_: Exception) { fallback }
 
 // Two looks the person can switch between in Settings:
-//  "Royal gold"  deep indigo surfaces with gold, warm and night-friendly (dark)
+//  "Black & gold" near-black surfaces with gold (dark)
 //  "Bright sky"  airy blue-white surfaces with cobalt (light)
 // Each page also gets its own accent colour (see pageAccent), and profit/loss stay green/red.
-private val RoyalDark: ColorScheme = darkColorScheme(
-    primary = Color(0xFFF5C542), onPrimary = Color(0xFF241A00),
-    primaryContainer = Color(0xFF4D3B4D), onPrimaryContainer = Color(0xFFF6F2FF),
-    secondary = Color(0xFFC9B8FF), onSecondary = Color(0xFF1E1450),
-    secondaryContainer = Color(0xFF3A2E7A), onSecondaryContainer = Color(0xFFF6F2FF),
+private val GoldDark: ColorScheme = darkColorScheme(
+    primary = Color(0xFFF2C14E), onPrimary = Color(0xFF241A00),
+    primaryContainer = Color(0xFF3A3220), onPrimaryContainer = Color(0xFFF5F1E6),
+    secondary = Color(0xFFD9CBA3), onSecondary = Color(0xFF17171B),
+    secondaryContainer = Color(0xFF2A2A31), onSecondaryContainer = Color(0xFFF5F1E6),
     tertiary = Color(0xFF7FD3FF), onTertiary = Color(0xFF00253A),
-    background = Color(0xFF120A33), onBackground = Color(0xFFF6F2FF),
-    surface = Color(0xFF120A33), onSurface = Color(0xFFF6F2FF),
-    surfaceVariant = Color(0xFF2F2470), onSurfaceVariant = Color(0xFFB8AEE0),
-    surfaceContainerLowest = Color(0xFF0D0727),
-    surfaceContainerLow = Color(0xFF170E40),
-    surfaceContainer = Color(0xFF1E1450),
-    surfaceContainerHigh = Color(0xFF271C63),
-    surfaceContainerHighest = Color(0xFF30256F),
-    inverseSurface = Color(0xFFF6F2FF), inverseOnSurface = Color(0xFF1E1450),
-    outline = Color(0xFF5A4FA0), outlineVariant = Color(0xFF2F2470),
+    background = Color(0xFF0B0B0D), onBackground = Color(0xFFF5F1E6),
+    surface = Color(0xFF0B0B0D), onSurface = Color(0xFFF5F1E6),
+    surfaceVariant = Color(0xFF26262C), onSurfaceVariant = Color(0xFFB5AE9C),
+    surfaceContainerLowest = Color(0xFF070708),
+    surfaceContainerLow = Color(0xFF111114),
+    surfaceContainer = Color(0xFF17171B),
+    surfaceContainerHigh = Color(0xFF1F1F24),
+    surfaceContainerHighest = Color(0xFF28282E),
+    inverseSurface = Color(0xFFF5F1E6), inverseOnSurface = Color(0xFF17171B),
+    outline = Color(0xFF4A4A52), outlineVariant = Color(0xFF26262C),
     error = Color(0xFFFF6B6B),
 )
 
@@ -80,8 +80,8 @@ fun pageAccent(route: String, dark: Boolean): Color {
         "history" -> Color(0xFF7FD3FF)
         "watch" -> Color(0xFFFF7EB6)
         "tools" -> Color(0xFFC9B8FF)
-        "settings" -> Color(0xFFB8AEE0)
-        else -> Color(0xFFF5C542)
+        "settings" -> Color(0xFFB5AE9C)
+        else -> Color(0xFFF2C14E)
     } else when (r) {
         "insights" -> Color(0xFF0089A8)
         "history" -> Color(0xFF6C4DFF)
@@ -151,13 +151,13 @@ val HeroNumberStyle = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.Ex
 
 @Composable
 fun TradeTrackerTheme(settings: AppSettings, content: @Composable () -> Unit) {
-    // "dark" = Royal gold, "light" = Bright sky, "system" = follow the phone
+    // "dark" = Black & gold, "light" = Bright sky, "system" = follow the phone
     val dark = when (settings.theme) {
         "light" -> false
         "system" -> isSystemInDarkTheme()
         else -> true
     }
-    val scheme = if (dark) RoyalDark else SkyLight
+    val scheme = if (dark) GoldDark else SkyLight
     val pnl = PnlColors(
         profit = Color(if (dark) Catalog.PROFIT_COLOR else Catalog.PROFIT_COLOR_LIGHT),
         loss = Color(if (dark) Catalog.LOSS_COLOR else Catalog.LOSS_COLOR_LIGHT),
