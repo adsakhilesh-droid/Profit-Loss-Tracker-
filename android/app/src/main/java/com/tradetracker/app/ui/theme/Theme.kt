@@ -1,20 +1,17 @@
 package com.tradetracker.app.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -28,68 +25,104 @@ import com.tradetracker.app.domain.Catalog
 @Immutable
 data class PnlColors(val profit: Color, val loss: Color, val warn: Color, val dark: Boolean)
 
-val LocalPnl = staticCompositionLocalOf { PnlColors(Color(0xFF81C995), Color(0xFFF28B82), Color(0xFFFDD663), true) }
+val LocalPnl = staticCompositionLocalOf { PnlColors(Color(0xFF4ADE80), Color(0xFFFF6B6B), Color(0xFFFFD36E), true) }
 
 fun parseHex(hex: String, fallback: Color): Color = try {
     Color(android.graphics.Color.parseColor(hex))
 } catch (_: Exception) { fallback }
 
-// Pixel-style Material You. On Android 12+ the colours come from the wallpaper,
-// exactly like Pixel's own apps. Older phones get Pixel's default blue tonal palette.
-private val PixelLight: ColorScheme = lightColorScheme(
-    primary = Color(0xFF415F91), onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E3FF), onPrimaryContainer = Color(0xFF284777),
-    secondary = Color(0xFF565F71), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDAE2F9), onSecondaryContainer = Color(0xFF3E4759),
-    tertiary = Color(0xFF705575), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFAD8FD), onTertiaryContainer = Color(0xFF573E5C),
-    background = Color(0xFFF9F9FF), onBackground = Color(0xFF191C20),
-    surface = Color(0xFFF9F9FF), onSurface = Color(0xFF191C20),
-    surfaceVariant = Color(0xFFE0E2EC), onSurfaceVariant = Color(0xFF44474E),
+// Two looks the person can switch between in Settings:
+//  "Royal gold"  deep indigo surfaces with gold, warm and night-friendly (dark)
+//  "Bright sky"  airy blue-white surfaces with cobalt (light)
+// Each page also gets its own accent colour (see pageAccent), and profit/loss stay green/red.
+private val RoyalDark: ColorScheme = darkColorScheme(
+    primary = Color(0xFFF5C542), onPrimary = Color(0xFF241A00),
+    primaryContainer = Color(0xFF4D3B4D), onPrimaryContainer = Color(0xFFF6F2FF),
+    secondary = Color(0xFFC9B8FF), onSecondary = Color(0xFF1E1450),
+    secondaryContainer = Color(0xFF3A2E7A), onSecondaryContainer = Color(0xFFF6F2FF),
+    tertiary = Color(0xFF7FD3FF), onTertiary = Color(0xFF00253A),
+    background = Color(0xFF120A33), onBackground = Color(0xFFF6F2FF),
+    surface = Color(0xFF120A33), onSurface = Color(0xFFF6F2FF),
+    surfaceVariant = Color(0xFF2F2470), onSurfaceVariant = Color(0xFFB8AEE0),
+    surfaceContainerLowest = Color(0xFF0D0727),
+    surfaceContainerLow = Color(0xFF170E40),
+    surfaceContainer = Color(0xFF1E1450),
+    surfaceContainerHigh = Color(0xFF271C63),
+    surfaceContainerHighest = Color(0xFF30256F),
+    inverseSurface = Color(0xFFF6F2FF), inverseOnSurface = Color(0xFF1E1450),
+    outline = Color(0xFF5A4FA0), outlineVariant = Color(0xFF2F2470),
+    error = Color(0xFFFF6B6B),
+)
+
+private val SkyLight: ColorScheme = lightColorScheme(
+    primary = Color(0xFF1F5EFF), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = Color(0xFF0E1A2F),
+    secondary = Color(0xFF6C4DFF), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE3EAFB), onSecondaryContainer = Color(0xFF0E1A2F),
+    tertiary = Color(0xFF0089A8), onTertiary = Color.White,
+    background = Color(0xFFF4F7FC), onBackground = Color(0xFF0E1A2F),
+    surface = Color(0xFFF4F7FC), onSurface = Color(0xFF0E1A2F),
+    surfaceVariant = Color(0xFFE1E8F5), onSurfaceVariant = Color(0xFF55627A),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF3F3FA),
-    surfaceContainer = Color(0xFFEDEDF4),
-    surfaceContainerHigh = Color(0xFFE7E8EE),
-    surfaceContainerHighest = Color(0xFFE2E2E9),
-    outline = Color(0xFF74777F), outlineVariant = Color(0xFFC4C6D0),
-    error = Color(0xFFBA1A1A),
+    surfaceContainerLow = Color(0xFFFAFBFE),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFEAF0FA),
+    surfaceContainerHighest = Color(0xFFE1E8F5),
+    outline = Color(0xFFB9C3D6), outlineVariant = Color(0xFFDCE3EF),
+    error = Color(0xFFD93025),
 )
 
-private val PixelDark: ColorScheme = darkColorScheme(
-    primary = Color(0xFFAAC7FF), onPrimary = Color(0xFF0A305F),
-    primaryContainer = Color(0xFF284777), onPrimaryContainer = Color(0xFFD6E3FF),
-    secondary = Color(0xFFBEC6DC), onSecondary = Color(0xFF283141),
-    secondaryContainer = Color(0xFF3E4759), onSecondaryContainer = Color(0xFFDAE2F9),
-    tertiary = Color(0xFFDDBCE0), onTertiary = Color(0xFF3F2844),
-    tertiaryContainer = Color(0xFF573E5C), onTertiaryContainer = Color(0xFFFAD8FD),
-    background = Color(0xFF111318), onBackground = Color(0xFFE2E2E9),
-    surface = Color(0xFF111318), onSurface = Color(0xFFE2E2E9),
-    surfaceVariant = Color(0xFF44474E), onSurfaceVariant = Color(0xFFC4C6D0),
-    surfaceContainerLowest = Color(0xFF0C0E13),
-    surfaceContainerLow = Color(0xFF191C20),
-    surfaceContainer = Color(0xFF1D2024),
-    surfaceContainerHigh = Color(0xFF282A2F),
-    surfaceContainerHighest = Color(0xFF33353A),
-    outline = Color(0xFF8E9099), outlineVariant = Color(0xFF44474E),
-    error = Color(0xFFFFB4AB),
-)
+/** Each page's own accent colour, as in the design preview. */
+fun pageAccent(route: String, dark: Boolean): Color {
+    val r = route.substringBefore('?')
+    return if (dark) when (r) {
+        "insights" -> Color(0xFFFF9F45)
+        "history" -> Color(0xFF7FD3FF)
+        "watch" -> Color(0xFFFF7EB6)
+        "tools" -> Color(0xFFC9B8FF)
+        "settings" -> Color(0xFFB8AEE0)
+        else -> Color(0xFFF5C542)
+    } else when (r) {
+        "insights" -> Color(0xFF0089A8)
+        "history" -> Color(0xFF6C4DFF)
+        "watch" -> Color(0xFFB86A00)
+        "tools" -> Color(0xFFD1356B)
+        "settings" -> Color(0xFF55627A)
+        else -> Color(0xFF1F5EFF)
+    }
+}
 
-/** Inter for text, Plus Jakarta Sans for headings and numbers (bundled, works offline). */
+/** The theme's colours with one page's accent mixed in (buttons, FAB, nav pill, hero tint). */
+fun ColorScheme.withAccent(accent: Color, dark: Boolean): ColorScheme {
+    val base = surfaceContainer
+    fun mix(a: Float) = Color(
+        accent.red * a + base.red * (1 - a), accent.green * a + base.green * (1 - a), accent.blue * a + base.blue * (1 - a), 1f,
+    )
+    val ink = if (accent.luminance() > 0.5f) Color(0xFF14102A) else Color.White
+    return copy(
+        primary = accent, onPrimary = ink,
+        primaryContainer = mix(if (dark) 0.30f else 0.16f), onPrimaryContainer = onSurface,
+        secondaryContainer = mix(if (dark) 0.34f else 0.20f), onSecondaryContainer = onSurface,
+    )
+}
+
+/** Inter for text, Space Grotesk for headings and numbers (bundled, works offline). */
 val Inter = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),
     Font(R.font.inter_semibold, FontWeight.SemiBold),
     Font(R.font.inter_bold, FontWeight.Bold),
 )
-val Jakarta = FontFamily(
-    Font(R.font.jakarta_semibold, FontWeight.SemiBold),
-    Font(R.font.jakarta_bold, FontWeight.Bold),
-    Font(R.font.jakarta_extrabold, FontWeight.ExtraBold),
+val Grotesk = FontFamily(
+    Font(R.font.grotesk_medium, FontWeight.Medium),
+    Font(R.font.grotesk_medium, FontWeight.SemiBold),
+    Font(R.font.grotesk_bold, FontWeight.Bold),
+    Font(R.font.grotesk_bold, FontWeight.ExtraBold),
 )
 
 private val AppTypography = Typography().let { t ->
     fun TextStyle.ui(w: FontWeight? = null) = copy(fontFamily = Inter, fontWeight = w ?: fontWeight)
-    fun TextStyle.display(w: FontWeight) = copy(fontFamily = Jakarta, fontWeight = w, letterSpacing = (-0.3).sp)
+    fun TextStyle.display(w: FontWeight) = copy(fontFamily = Grotesk, fontWeight = w, letterSpacing = (-0.3).sp)
     t.copy(
         displayLarge = t.displayLarge.display(FontWeight.ExtraBold),
         displayMedium = t.displayMedium.display(FontWeight.ExtraBold),
@@ -109,26 +142,36 @@ private val AppTypography = Typography().let { t ->
     )
 }
 
-val NumberStyle = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+val NumberStyle = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 18.sp)
 
 /** The big "amount in hand" figure on the Overview. */
-val HeroNumberStyle = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-1).sp)
+val HeroNumberStyle = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-1).sp)
 
 @Composable
-fun TradeTrackerTheme(@Suppress("UNUSED_PARAMETER") settings: AppSettings, content: @Composable () -> Unit) {
-    // One look only: follows the phone's light/dark mode and wallpaper colours, like a Pixel.
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (dark) PixelDark else PixelLight
-
+fun TradeTrackerTheme(settings: AppSettings, content: @Composable () -> Unit) {
+    // "dark" = Royal gold, "light" = Bright sky, "system" = follow the phone
+    val dark = when (settings.theme) {
+        "light" -> false
+        "system" -> isSystemInDarkTheme()
+        else -> true
+    }
+    val scheme = if (dark) RoyalDark else SkyLight
     val pnl = PnlColors(
         profit = Color(if (dark) Catalog.PROFIT_COLOR else Catalog.PROFIT_COLOR_LIGHT),
         loss = Color(if (dark) Catalog.LOSS_COLOR else Catalog.LOSS_COLOR_LIGHT),
-        warn = if (dark) Color(0xFFFDD663) else Color(0xFFE37400),
+        warn = if (dark) Color(0xFFFFD36E) else Color(0xFFB86A00),
         dark = dark,
     )
+    // Status and navigation bar icons must contrast with the app's theme, not the phone's mode
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) {
+        androidx.compose.runtime.SideEffect {
+            val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, view)
+            bars.isAppearanceLightStatusBars = !dark
+            bars.isAppearanceLightNavigationBars = !dark
+        }
+    }
     CompositionLocalProvider(LocalPnl provides pnl) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
     }

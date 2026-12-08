@@ -74,10 +74,10 @@ object Catalog {
         "SGD", "KRW", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN", "TRY", "ZAR",
     )
 
-    /** Google-style green for profit and red for loss (dark mode / light mode shades). */
-    const val PROFIT_COLOR = 0xFF81C995L
-    const val PROFIT_COLOR_LIGHT = 0xFF188038L
-    const val LOSS_COLOR = 0xFFF28B82L
+    /** Green for profit and red for loss (Royal gold / Bright sky shades). */
+    const val PROFIT_COLOR = 0xFF4ADE80L
+    const val PROFIT_COLOR_LIGHT = 0xFF0F9D58L
+    const val LOSS_COLOR = 0xFFFF6B6BL
     const val LOSS_COLOR_LIGHT = 0xFFD93025L
 
     val ALLOWANCE_TITLE = mapOf(
