@@ -105,7 +105,11 @@ fun OverviewScreen(ctx: ScreenContext) {
             val scheme = MaterialTheme.colorScheme
             val heroShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomEnd = 30.dp, bottomStart = 12.dp)
             Box(
-                Modifier.fillMaxWidth().clip(heroShape).background(scheme.primaryContainer),
+                // Dark: rich indigo card with an accent outline (gold mixed into indigo turns muddy).
+                // Light: soft accent tint.
+                if (LocalPnl.current.dark) Modifier.fillMaxWidth().clip(heroShape).background(scheme.surfaceContainerHigh)
+                    .border(1.5.dp, scheme.primary.copy(alpha = 0.6f), heroShape)
+                else Modifier.fillMaxWidth().clip(heroShape).background(scheme.primaryContainer),
             ) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Estimated amount in hand · $year", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)

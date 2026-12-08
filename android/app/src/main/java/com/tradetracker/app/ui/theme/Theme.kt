@@ -102,7 +102,9 @@ fun ColorScheme.withAccent(accent: Color, dark: Boolean): ColorScheme {
     return copy(
         primary = accent, onPrimary = ink,
         primaryContainer = mix(if (dark) 0.20f else 0.14f), onPrimaryContainer = onSurface,
-        secondaryContainer = mix(if (dark) 0.26f else 0.18f), onSecondaryContainer = onSurface,
+        // Dark keeps its indigo pill/segment colour; light takes a soft accent tint
+        secondaryContainer = if (dark) secondaryContainer else mix(0.18f),
+        onSecondaryContainer = if (dark) accent else onSurface,
     )
 }
 
