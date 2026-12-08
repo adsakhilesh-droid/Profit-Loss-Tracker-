@@ -38,7 +38,16 @@ class ScreenshotTest {
         return """{"txns":[$txns],"positions":$positions,"settings":{"country":"DE","allowance":1000,"monthlyGoal":1500}}"""
     }
 
+    /** The emulator's launcher sometimes shows an "isn't responding" dialog; close it. */
+    private fun dismissSystemDialogs() {
+        repeat(3) {
+            val wait = device.findObject(By.text("Wait")) ?: device.findObject(By.text("Close app")) ?: return
+            wait.click(); Thread.sleep(800)
+        }
+    }
+
     private fun shot(name: String) {
+        dismissSystemDialogs()
         device.waitForIdle()
         Thread.sleep(1200)
         outDir.mkdirs()
@@ -46,6 +55,7 @@ class ScreenshotTest {
     }
 
     private fun tab(label: String) {
+        dismissSystemDialogs()
         device.wait(Until.findObject(By.desc(label)), 5000)?.click()
             ?: device.findObject(By.text(label))?.click()
         Thread.sleep(600)
