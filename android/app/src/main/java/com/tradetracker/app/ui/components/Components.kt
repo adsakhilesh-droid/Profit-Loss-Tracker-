@@ -233,9 +233,12 @@ fun ChipRow(content: @Composable () -> Unit) {
 /** 0 → 1 over [durationMs] the first time a chart appears, to drive its entrance. */
 @Composable
 fun rememberEntrance(durationMs: Int): Float {
-    val a = remember { androidx.compose.animation.core.Animatable(0f) }
+    // Plays once per chart; swiping back to its tab shows it straight away
+    var played by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val a = remember { androidx.compose.animation.core.Animatable(if (played) 1f else 0f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         a.animateTo(1f, tween(durationMs, easing = androidx.compose.animation.core.LinearEasing))
+        played = true
     }
     return a.value
 }

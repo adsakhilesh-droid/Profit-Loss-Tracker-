@@ -116,39 +116,54 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         val entry by nav.currentBackStackEntryAsState()
         val navRoute = entry?.destination?.route ?: "tabs"
         val onTabs = navRoute == "tabs"
-        val showTab: (String) -> Unit = { r ->
-            val i = TABS.indexOfFirst { it.route == r }.coerceAtLeast(0)
-            if (!onTabs) nav.popBackStack("tabs", inclusive = false)
-            scope.launch { pager.animateScrollToPage(i) }
+        val onTabsNow by androidx.compose.runtime.rememberUpdatedState(onTabs)
+        val showTab: (String) -> Unit = remember(nav, pager, scope) {
+            { r ->
+                val i = TABS.indexOfFirst { it.route == r }.coerceAtLeast(0)
+                if (!onTabsNow) nav.popBackStack("tabs", inclusive = false)
+                scope.launch { pager.animateScrollToPage(i) }
+            }
         }
-        val ctx = ScreenContext(d, engine, vm, nav, showTab)
-        val route = if (onTabs) TABS[pager.currentPage].route else navRoute
+        // Kept the same between frames, so swiping doesn't rebuild every page
+        val ctx = remember(d, engine, vm, nav, showTab) { ScreenContext(d, engine, vm, nav, showTab) }
         // Back from another tab returns to Overview before leaving the app
-        androidx.activity.compose.BackHandler(enabled = onTabs && pager.currentPage != 0) {
+        val awayFromFirst by remember { androidx.compose.runtime.derivedStateOf { pager.currentPage != 0 } }
+        androidx.activity.compose.BackHandler(enabled = onTabs && awayFromFirst) {
             scope.launch { pager.animateScrollToPage(0) }
         }
-        // Each page has its own accent; it glides to the next page's colour when you switch tabs.
+        // Each page carries its own accent, so the colours slide in with the page under your finger.
+        // Only the bottom bar blends between accents as you swipe; nothing else is redrawn per frame.
         val dark = com.tradetracker.app.ui.theme.LocalPnl.current.dark
-        val accent by androidx.compose.animation.animateColorAsState(
-            com.tradetracker.app.ui.theme.pageAccent(if (route.startsWith("add")) "overview" else route, dark),
-            androidx.compose.animation.core.tween(450), label = "accent",
-        )
         val base = MaterialTheme.colorScheme
-        MaterialTheme(colorScheme = base.withAccent(accent, dark), typography = MaterialTheme.typography) {
+        val pageSchemes = remember(base, dark) {
+            TABS.associate { it.route to base.withAccent(com.tradetracker.app.ui.theme.pageAccent(it.route, dark), dark) }
+        }
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (!route.startsWith("add")) {
-                    NavigationBar {
-                        TABS.forEachIndexed { i, t ->
-                            val on = onTabs && pager.currentPage == i
-                            NavigationBarItem(
-                                selected = on,
-                                onClick = { ctx.openTab(t.route) },
-                                icon = { Icon(if (on) t.selectedIcon else t.icon, contentDescription = t.label) },
-                                label = { Text(t.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
-                            )
+                if (!navRoute.startsWith("add")) {
+                    val navAccent = if (onTabs) {
+                        val pos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, TABS.lastIndex.toFloat())
+                        val lo = kotlin.math.floor(pos).toInt()
+                        val hi = (lo + 1).coerceAtMost(TABS.lastIndex)
+                        androidx.compose.ui.graphics.lerp(
+                            com.tradetracker.app.ui.theme.pageAccent(TABS[lo].route, dark),
+                            com.tradetracker.app.ui.theme.pageAccent(TABS[hi].route, dark),
+                            pos - lo,
+                        )
+                    } else com.tradetracker.app.ui.theme.pageAccent("overview", dark)
+                    MaterialTheme(colorScheme = base.withAccent(navAccent, dark), typography = MaterialTheme.typography) {
+                        NavigationBar {
+                            TABS.forEachIndexed { i, t ->
+                                val on = onTabs && pager.currentPage == i
+                                NavigationBarItem(
+                                    selected = on,
+                                    onClick = { ctx.openTab(t.route) },
+                                    icon = { Icon(if (on) t.selectedIcon else t.icon, contentDescription = t.label) },
+                                    label = { Text(t.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
+                                )
+                            }
                         }
                     }
                 }
@@ -172,22 +187,26 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1,
                         key = { TABS[it].route },
                     ) { page ->
-                        // Minimal motion while swiping: the page you leave fades and shrinks a touch
+                        val tabRoute = TABS[page].route
+                        // Minimal motion while swiping: the page you leave fades and shrinks a touch.
+                        // Read in the draw phase only, so it costs nothing to recompose.
                         Box(
                             Modifier.fillMaxSize().graphicsLayer {
                                 val off = kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
-                                alpha = 1f - 0.35f * off
-                                val sc = 1f - 0.05f * off
+                                alpha = 1f - 0.25f * off
+                                val sc = 1f - 0.04f * off
                                 scaleX = sc; scaleY = sc
                             },
                         ) {
-                            when (TABS[page].route) {
-                                "overview" -> OverviewScreen(ctx)
-                                "insights" -> com.tradetracker.app.ui.screens.InsightsScreen(ctx)
-                                "history" -> HistoryScreen(ctx)
-                                "watch" -> WatchlistScreen(ctx)
-                                "tools" -> ToolsScreen(ctx)
-                                else -> SettingsScreen(ctx)
+                            MaterialTheme(colorScheme = pageSchemes.getValue(tabRoute), typography = MaterialTheme.typography) {
+                                when (tabRoute) {
+                                    "overview" -> OverviewScreen(ctx)
+                                    "insights" -> com.tradetracker.app.ui.screens.InsightsScreen(ctx)
+                                    "history" -> HistoryScreen(ctx)
+                                    "watch" -> WatchlistScreen(ctx)
+                                    "tools" -> ToolsScreen(ctx)
+                                    else -> SettingsScreen(ctx)
+                                }
                             }
                         }
                     }
@@ -195,9 +214,12 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 composable(
                     "add?id={id}",
                     arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
-                ) { e -> AddTradeScreen(ctx, e.arguments?.getString("id")) }
+                ) { e ->
+                    MaterialTheme(colorScheme = pageSchemes.getValue("overview"), typography = MaterialTheme.typography) {
+                        AddTradeScreen(ctx, e.arguments?.getString("id"))
+                    }
+                }
             }
-        }
         }
     }
 }
