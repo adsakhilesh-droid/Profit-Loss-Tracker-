@@ -54,11 +54,31 @@ class ScreenshotTest {
         device.takeScreenshot(File(outDir, "$name.png"))
     }
 
+    /** True once the screen's title shows [label] (the bottom bar shows it too, so expect two). */
+    private fun onPage(label: String): Boolean {
+        repeat(20) {
+            if (device.findObjects(By.text(label)).size >= 2) return true
+            Thread.sleep(250)
+        }
+        return false
+    }
+
     private fun tab(label: String) {
+        repeat(3) {
+            dismissSystemDialogs()
+            val item = device.wait(Until.findObject(By.desc(label)), 5000)
+            if (item != null) device.click(item.visibleBounds.centerX(), item.visibleBounds.centerY())
+            if (onPage(label)) return
+        }
+        throw AssertionError("Tapping the $label tab did not open it")
+    }
+
+    /** Swipes right-to-left and checks that the next tab opens. */
+    private fun swipeTo(label: String) {
         dismissSystemDialogs()
-        device.wait(Until.findObject(By.desc(label)), 5000)?.click()
-            ?: device.findObject(By.text(label))?.click()
-        Thread.sleep(600)
+        val w = device.displayWidth; val h = device.displayHeight
+        device.swipe((w * 0.85).toInt(), h / 2, (w * 0.15).toInt(), h / 2, 20)
+        if (!onPage(label)) throw AssertionError("Swiping did not open $label")
     }
 
     @Test
@@ -77,7 +97,7 @@ class ScreenshotTest {
                 }
                 Thread.sleep(5500)
                 shot("$mode-1-overview")
-                tab("Insights"); shot("$mode-2-insights")
+                swipeTo("Insights"); shot("$mode-2-insights")
                 tab("History"); shot("$mode-3-history")
                 tab("Tools"); shot("$mode-4-tools")
                 tab("Settings"); shot("$mode-5-settings")
