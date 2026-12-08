@@ -117,20 +117,14 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (!route.startsWith("add")) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    NavigationBar {
                         TABS.forEach { t ->
                             val on = route == t.route
                             NavigationBarItem(
                                 selected = on,
                                 onClick = { ctx.openTab(t.route) },
                                 icon = { Icon(if (on) t.selectedIcon else t.icon, contentDescription = t.label) },
-                                label = { Text(t.label, maxLines = 1) },
-                                // pill behind the active tab, tinted with the accent
-                                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                ),
+                                label = { Text(t.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
                             )
                         }
                     }

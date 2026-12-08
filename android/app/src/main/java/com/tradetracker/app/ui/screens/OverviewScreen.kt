@@ -101,15 +101,11 @@ fun OverviewScreen(ctx: ScreenContext) {
     ) {
         // ---------- hero ----------
         item {
-            // Hero: accent-to-teal glow over the card surface
+            // Hero: flat tonal card, Pixel style (colours follow the wallpaper on Android 12+)
             val scheme = MaterialTheme.colorScheme
-            val glow = androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(scheme.primary.copy(alpha = 0.38f), scheme.surfaceContainer, scheme.tertiary.copy(alpha = 0.22f)),
-            )
             Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(scheme.surfaceContainer).background(glow)
-                    .border(1.dp, scheme.primary.copy(alpha = 0.35f), RoundedCornerShape(26.dp)),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(scheme.surfaceContainerHigh),
             ) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Estimated amount in hand · $year", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)

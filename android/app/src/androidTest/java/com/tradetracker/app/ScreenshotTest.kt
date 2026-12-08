@@ -62,7 +62,7 @@ class ScreenshotTest {
                     val vm = ViewModelProvider(a)[AppViewModel::class.java]
                     vm.parseBackup(sampleBackup())?.let { vm.restoreBackup(it) }
                 }
-                Thread.sleep(2500)
+                Thread.sleep(5500)
                 shot("$mode-1-overview")
                 tab("Insights"); shot("$mode-2-insights")
                 tab("History"); shot("$mode-3-history")
