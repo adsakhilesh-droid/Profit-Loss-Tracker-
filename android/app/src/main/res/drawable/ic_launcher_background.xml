@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon "Morning sky": soft sky with pastel waves rising to the right (background layer). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#DFF3FF" android:pathData="M0,0h108v108h-108z" />
+    <!-- art drawn in a 100x100 box, mapped onto the visible centre of the adaptive icon -->
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:fillColor="#CDEFE0"
+            android:pathData="M-30,76 L0,74 C20,62 34,76 52,64 C68,54 80,48 100,36 L130,22 V130 H-30 Z" />
+        <path android:fillColor="#FFE7B8"
+            android:pathData="M-30,87 L0,85 C24,76 40,86 60,76 C76,68 86,63 100,56 L130,44 V130 H-30 Z" />
+        <path android:fillColor="#FFD1DC"
+            android:pathData="M-30,96 L0,95 C26,89 50,95 100,79 L130,70 V130 H-30 Z" />
+    </group>
+</vector>

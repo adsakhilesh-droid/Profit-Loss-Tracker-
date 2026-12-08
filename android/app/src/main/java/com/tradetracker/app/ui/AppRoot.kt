@@ -3,6 +3,8 @@
 package com.tradetracker.app.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,13 +86,11 @@ class ScreenContext(
     val engine: TaxEngine,
     val vm: AppViewModel,
     val nav: NavHostController,
+    private val showTab: (String) -> Unit,
 ) {
     fun openAdd(editId: String? = null) = nav.navigate(if (editId != null) "add?id=$editId" else "add")
-    fun openTab(route: String) = nav.navigate(route) {
-        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
+    /** Switches to a tab (the tabs sit side by side in a swipeable pager). */
+    fun openTab(route: String) = showTab(route)
 }
 
 @Composable
@@ -110,9 +110,23 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             }
         }
         val engine = remember(d) { TaxEngine(d.trades, d.settings) }
-        val ctx = ScreenContext(d, engine, vm, nav)
+        // Tabs live side by side in a pager, so you can swipe left and right between them
+        val pager = androidx.compose.foundation.pager.rememberPagerState { TABS.size }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
         val entry by nav.currentBackStackEntryAsState()
-        val route = entry?.destination?.route ?: "overview"
+        val navRoute = entry?.destination?.route ?: "tabs"
+        val onTabs = navRoute == "tabs"
+        val showTab: (String) -> Unit = { r ->
+            val i = TABS.indexOfFirst { it.route == r }.coerceAtLeast(0)
+            if (!onTabs) nav.popBackStack("tabs", inclusive = false)
+            scope.launch { pager.animateScrollToPage(i) }
+        }
+        val ctx = ScreenContext(d, engine, vm, nav, showTab)
+        val route = if (onTabs) TABS[pager.currentPage].route else navRoute
+        // Back from another tab returns to Overview before leaving the app
+        androidx.activity.compose.BackHandler(enabled = onTabs && pager.currentPage != 0) {
+            scope.launch { pager.animateScrollToPage(0) }
+        }
         // Each page has its own accent; it glides to the next page's colour when you switch tabs.
         val dark = com.tradetracker.app.ui.theme.LocalPnl.current.dark
         val accent by androidx.compose.animation.animateColorAsState(
@@ -127,8 +141,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             bottomBar = {
                 if (!route.startsWith("add")) {
                     NavigationBar {
-                        TABS.forEach { t ->
-                            val on = route == t.route
+                        TABS.forEachIndexed { i, t ->
+                            val on = onTabs && pager.currentPage == i
                             NavigationBarItem(
                                 selected = on,
                                 onClick = { ctx.openTab(t.route) },
@@ -141,8 +155,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             },
         ) { pad ->
             NavHost(
-                nav, startDestination = "overview", modifier = Modifier.padding(pad),
-                // Pages rise in with a soft spring and fade, instead of a hard cut
+                nav, startDestination = "tabs", modifier = Modifier.padding(pad),
+                // The add/edit screen rises in with a soft spring and fades
                 enterTransition = {
                     androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
                         androidx.compose.animation.slideInVertically(
@@ -153,12 +167,31 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) },
                 popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
             ) {
-                composable("overview") { OverviewScreen(ctx) }
-                composable("insights") { com.tradetracker.app.ui.screens.InsightsScreen(ctx) }
-                composable("history") { HistoryScreen(ctx) }
-                composable("watch") { WatchlistScreen(ctx) }
-                composable("tools") { ToolsScreen(ctx) }
-                composable("settings") { SettingsScreen(ctx) }
+                composable("tabs") {
+                    androidx.compose.foundation.pager.HorizontalPager(
+                        state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1,
+                        key = { TABS[it].route },
+                    ) { page ->
+                        // Minimal motion while swiping: the page you leave fades and shrinks a touch
+                        Box(
+                            Modifier.fillMaxSize().graphicsLayer {
+                                val off = kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                                alpha = 1f - 0.35f * off
+                                val sc = 1f - 0.05f * off
+                                scaleX = sc; scaleY = sc
+                            },
+                        ) {
+                            when (TABS[page].route) {
+                                "overview" -> OverviewScreen(ctx)
+                                "insights" -> com.tradetracker.app.ui.screens.InsightsScreen(ctx)
+                                "history" -> HistoryScreen(ctx)
+                                "watch" -> WatchlistScreen(ctx)
+                                "tools" -> ToolsScreen(ctx)
+                                else -> SettingsScreen(ctx)
+                            }
+                        }
+                    }
+                }
                 composable(
                     "add?id={id}",
                     arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
