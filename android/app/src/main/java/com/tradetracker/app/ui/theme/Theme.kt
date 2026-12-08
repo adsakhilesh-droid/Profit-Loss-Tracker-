@@ -101,8 +101,8 @@ fun ColorScheme.withAccent(accent: Color, dark: Boolean): ColorScheme {
     val ink = if (accent.luminance() > 0.5f) Color(0xFF14102A) else Color.White
     return copy(
         primary = accent, onPrimary = ink,
-        primaryContainer = mix(if (dark) 0.30f else 0.16f), onPrimaryContainer = onSurface,
-        secondaryContainer = mix(if (dark) 0.34f else 0.20f), onSecondaryContainer = onSurface,
+        primaryContainer = mix(if (dark) 0.20f else 0.14f), onPrimaryContainer = onSurface,
+        secondaryContainer = mix(if (dark) 0.26f else 0.18f), onSecondaryContainer = onSurface,
     )
 }
 
