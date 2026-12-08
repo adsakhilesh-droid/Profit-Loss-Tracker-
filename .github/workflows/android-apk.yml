@@ -1,0 +1,120 @@
+name: Build Android APK
+
+# Wraps the web app (index.html + icons) in a small Android app with Capacitor.
+# - Every push to main: builds a signed APK and publishes it as a GitHub Release.
+#   The newest one is always at /releases/latest/download/TradeTracker.apk
+# - Pull requests: builds a test APK (debug-signed) and attaches it to the run, no release.
+#
+# Signing for releases needs two repository secrets (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64  the keystore file, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD  its password (also used as the key password; key alias "tradetracker")
+# Keep the same keystore forever: Android only installs an update signed with the same key.
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'manifest.json', '*.png', '*.svg', '*.ico', '.github/workflows/android-apk.yml']
+  pull_request:
+    paths: ['index.html', 'manifest.json', '*.png', '*.svg', '*.ico', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ID: com.adsakhilesh.tradetracker
+  APP_NAME: Trade Tracker
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Collect web files
+        run: |
+          mkdir -p build/www
+          cp index.html manifest.json *.png *.svg *.ico build/www/
+
+      - name: Create Android project
+        working-directory: build
+        run: |
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: App icon and version
+        working-directory: build/android/app
+        run: |
+          RES=src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in $RES/mipmap-*; do
+            for f in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
+              cp ../../www/web-app-manifest-512x512.png "$d/$f"
+            done
+          done
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" build.gradle
+          grep -E "versionCode|versionName" build.gradle
+
+      - name: Build APK
+        working-directory: build/android
+        run: |
+          chmod +x gradlew
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../TradeTracker.apk
+          else
+            ./gradlew --no-daemon assembleRelease
+          fi
+
+      - name: Sign release APK
+        if: github.event_name != 'pull_request'
+        working-directory: build
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PW" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repository secrets to sign the APK."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > release.jks
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks release.jks --ks-key-alias tradetracker \
+            --ks-pass env:KS_PW --key-pass env:KS_PW --out TradeTracker.apk aligned.apk
+          "$BT/apksigner" verify TradeTracker.apk
+          rm -f release.jks
+
+      - name: Upload test APK
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TradeTracker-test-apk
+          path: build/TradeTracker.apk
+
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" build/TradeTracker.apk \
+            --title "Trade Tracker $TAG" \
+            --notes "Built from ${GITHUB_SHA::7}. Install TradeTracker.apk on your phone; it updates the previous version in place." \
+            --latest
