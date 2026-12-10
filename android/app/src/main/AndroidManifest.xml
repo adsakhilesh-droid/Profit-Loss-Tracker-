@@ -3,6 +3,11 @@
     <!-- Live exchange rates for the currency converter -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Lets "Ask Claude" find the Claude app to hand the trade summary to -->
+    <queries>
+        <package android:name="com.anthropic.claude" />
+    </queries>
+
     <application
         android:name=".TradeTrackerApp"
         android:label="Trade Tracker"

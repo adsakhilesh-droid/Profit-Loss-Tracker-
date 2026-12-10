@@ -82,6 +82,24 @@ class ScreenshotTest {
         if (!onPage(label)) throw AssertionError("Swiping did not open $label")
     }
 
+    /** Opens the "Ask Claude" dialog from the Insights tab, saves a screenshot and closes it. */
+    private fun askClaudeShot(mode: String) {
+        val w = device.displayWidth; val h = device.displayHeight
+        var btn = device.findObject(By.text("Ask Claude about my trades"))
+        var tries = 0
+        while (btn == null && tries++ < 4) {
+            device.swipe(w / 2, (h * 0.75).toInt(), w / 2, (h * 0.35).toInt(), 25)
+            Thread.sleep(600)
+            btn = device.findObject(By.text("Ask Claude about my trades"))
+        }
+        if (btn == null) return
+        device.click(btn.visibleBounds.centerX(), btn.visibleBounds.centerY())
+        device.wait(Until.findObject(By.text("Copy & open Claude")), 4000)
+        shot("$mode-2b-ask-claude")
+        device.pressBack()
+        Thread.sleep(800)
+    }
+
     @Test
     fun captureAllTabs() {
         outDir.deleteRecursively()
@@ -99,6 +117,7 @@ class ScreenshotTest {
                 Thread.sleep(5500)
                 shot("$mode-1-overview")
                 swipeTo("Insights"); shot("$mode-2-insights")
+                runCatching { askClaudeShot(mode) }
                 swipeTo("History"); shot("$mode-3-history")
                 swipeTo("Watchlist")
                 swipeTo("Tools"); shot("$mode-4-tools")
