@@ -239,12 +239,15 @@ fun InsightsScreen(ctx: ScreenContext) {
     val f = e.fmt
     val basis = ctx.data.settings.basis
     val c = e.calcYear(year)
+    var askClaude by rememberSaveable { mutableStateOf(false) }
+    if (askClaude) AskClaudeDialog(e, year, basis) { askClaude = false }
     ScreenScaffold(
         title = "Insights",
         subtitle = "${f.info.name} · $year",
         actions = { YearPicker(ctx) },
     ) {
         item { BasisToggle(ctx) }
+        item { SmartInsightsCard(e, year, basis) { askClaude = true } }
         item { MonthlyCard(e, year, basis) }
         item { PeriodCard(e, year, basis) }
         item {
