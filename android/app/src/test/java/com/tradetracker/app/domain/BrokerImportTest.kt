@@ -44,9 +44,34 @@ class BrokerImportTest {
         val res = CsvImport(e, 0).run(trCsv.trimIndent())
         val acme = res.trades.single { it.desc == "Acme · realized" }
         assertEquals("stockGain", acme.kind)
-        assertEquals(r2(18.0 * (1 - e.taxRates().total)), acme.amount, eps)
+        // Trade Republic withheld no tax on this sale (empty tax column), so the full gain is in hand
+        assertEquals(18.0, acme.amount, eps)
         // ETF losses go to the general pot in Germany, not the share-loss pot
         assertEquals("otherLoss", res.trades.single { it.desc.startsWith("Core MSCI World") }.kind)
+    }
+
+    @Test fun tradeRepublicGermanUsesRealTax() {
+        val csv = """
+            "datetime","date","account_type","category","type","asset_class","name","symbol","shares","price","amount","fee","tax","currency","original_amount","original_currency","fx_rate","description","transaction_id","counterparty_name","counterparty_iban","payment_reference","mcc_code"
+            "2026-01-02T10:00:00.000Z","2026-01-02","DEFAULT","TRADING","BUY","STOCK","Acme","FR0000000001","10.0000000000","10.0000000000","-100.00","-1.00","-0.30","EUR","","","","Buy trade","b1","","","",""
+            "2026-01-03T10:00:00.000Z","2026-01-03","DEFAULT","TRADING","BUY","STOCK","Beta","US0000000002","10.0000000000","10.0000000000","-100.00","-1.00","","EUR","","","","Buy trade","b2","","","",""
+            "2026-02-02T10:00:00.000Z","2026-02-02","DEFAULT","TRADING","SELL","STOCK","Acme","FR0000000001","-10.0000000000","20.0000000000","200.00","-1.00","-25.00","EUR","","","","Sell trade","s1","","","",""
+            "2026-02-03T10:00:00.000Z","2026-02-03","DEFAULT","TRADING","SELL","STOCK","Beta","US0000000002","-10.0000000000","5.0000000000","50.00","-1.00","","EUR","","","","Sell trade","s2","","","",""
+            "2026-02-10T00:00:00.000Z","2026-02-10","DEFAULT","CASH","TAX_OPTIMIZATION","","","","","","0.000000","","13.50","EUR","","","","Tax Optimisation","t1","","","",""
+            "2026-03-01T00:00:00.000Z","2026-03-01","DEFAULT","CASH","DIVIDEND","STOCK","Acme","FR0000000001","10.0000000000","","10.000000","","-2.64","EUR","","","","Cash Dividend","d1","","","",""
+            "2026-03-02T00:00:00.000Z","2026-03-02","DEFAULT","CASH","INTEREST_PAYMENT","","","","","","4.000000","","-1.06","EUR","","","","Interest payment","i1","","","",""
+        """
+        val e = TaxEngine(emptyList(), AppSettings(country = "DE"), today)
+        val res = CsvImport(e, 0).run(csv.trimIndent())
+        // 199 proceeds − 101.30 cost (fee and French transaction tax) − 25 tax withheld
+        assertEquals(72.7, res.trades.single { it.desc == "Acme · realized" }.amount, eps)
+        assertEquals(52.0, res.trades.single { it.desc == "Beta · realized" && it.kind == "stockLoss" }.amount, eps)
+        assertEquals(13.5, res.trades.single { it.kind == "taxRefund" }.amount, eps)
+        assertEquals(7.36, res.trades.single { it.desc == "Dividend · Acme" }.amount, eps)
+        assertEquals(2.94, res.trades.single { it.desc == "Interest" }.amount, eps)
+        // In hand = every cash movement except deposits, plus the cost of what is still held (nothing here)
+        val net = TaxEngine(res.trades, AppSettings(country = "DE"), today).calcYear(2026).net
+        assertEquals(72.7 - 52.0 + 13.5 + 7.36 + 2.94, net, eps)
     }
 
     @Test fun scalableCapital() {
