@@ -211,16 +211,25 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
         val r = e.taxRates()
         var skipped = 0
         for (x in res.realised) {
-            val isLoss = x.pnl < 0
-            val amount = if (country == "DE" && !isLoss) r2(abs(x.pnl) * (1 - r.total)) else r2(abs(x.pnl))
+            // When the broker states the tax it withheld (Trade Republic), German results use that
+            // real tax, so the app's total matches the cash actually received. Refunds of that tax
+            // arrive as their own "Tax refund" rows. Otherwise gains are estimated at the full rate.
+            val known = country == "DE" && x.tax != null
+            val v = if (known) x.pnl - x.tax!! else x.pnl
+            if (abs(v) < 0.005) continue
+            val isLoss = v < 0
+            val amount = if (country == "DE" && !known && !isLoss) r2(abs(v) * (1 - r.total)) else r2(abs(v))
             if (!push(x.date, "${x.name} · realized", resultKind(isLoss, x.share), amount, country, broker)) skipped++
         }
         return skipped
     }
 
-    private fun income(date: String, desc: String, amount: Double, broker: String): Boolean {
+    /** [tax] is the tax withheld (negative, as brokers write it). German entries are stored after tax. */
+    private fun income(date: String, desc: String, amount: Double, broker: String, tax: Double = Double.NaN): Boolean {
         if (!amount.isFinite() || abs(amount) < 0.005) return false
-        return push(date, desc, incomeKind, abs(amount), country, broker)
+        val v = if (country == "DE" && tax.isFinite()) abs(amount) - abs(tax) else abs(amount)
+        if (v < 0.005) return false
+        return push(date, desc, incomeKind, r2(v), country, broker)
     }
 
     /** File order index that runs forwards in time, even when the broker lists newest rows first. */
@@ -269,8 +278,13 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
                     val shares = abs(num(cols, iShares).orZero())
                     if (shares <= 0) { skipped++; continue }
                     val buy = typ == "BUY"
-                    val cash = Fifo.cashWithFee(amount.orZero(), shares, num(cols, iPrice).orZero(), num(cols, iFee).orZero(), buy)
-                    fills += Fill(date, stamp, if (buy) Side.BUY else Side.SELL, sym, name.ifEmpty { sym }, shares, cash, share, order(ri))
+                    // Tax column: negative = withheld, positive = credited back on the trade
+                    val paid = if (tax.isFinite()) -tax else 0.0
+                    var cash = Fifo.cashWithFee(amount.orZero(), shares, num(cols, iPrice).orZero(), num(cols, iFee).orZero(), buy)
+                    // Tax on a buy (e.g. French or Italian transaction tax) is part of the cost
+                    if (buy) cash += paid
+                    fills += Fill(date, stamp, if (buy) Side.BUY else Side.SELL, sym, name.ifEmpty { sym }, shares, cash, share, order(ri),
+                        tax = if (buy) null else paid)
                 }
                 // Bond or certificate paid back at maturity: a sale at the paid amount
                 "FINAL_MATURITY", "TILG", "EARLY_REDEMPTION", "LIQUIDATION_PROCEEDS" -> {
@@ -284,9 +298,9 @@ class CsvImport(private val e: TaxEngine, private val startSeq: Long) {
                     fills += Fill(date, stamp, Side.SPLIT, sym, name, delta, 0.0, share, order(ri))
                 }
                 "DIVIDEND", "DISTRIBUTION", "DIVIDEND_EQUIVALENT_PAYMENT" ->
-                    if (!income(date, if (name.isNotEmpty()) "Dividend · $name" else desc, amount, TR)) skipped++
+                    if (!income(date, if (name.isNotEmpty()) "Dividend · $name" else desc, amount, TR, tax.orZero())) skipped++
                 "INTEREST_PAYMENT" ->
-                    if (!income(date, if (asset == "BOND" && name.isNotEmpty()) "Interest · $name" else "Interest", amount, TR)) skipped++
+                    if (!income(date, if (asset == "BOND" && name.isNotEmpty()) "Interest · $name" else "Interest", amount, TR, tax.orZero())) skipped++
                 "TAX_OPTIMIZATION" -> {
                     val refund = if (tax.isFinite() && tax > 0) tax else if (amount.isFinite() && amount > 0) amount else 0.0
                     if (refund <= 0 || !push(date, "Tax optimisation / refund", "taxRefund", r2(refund), country, TR)) skipped++

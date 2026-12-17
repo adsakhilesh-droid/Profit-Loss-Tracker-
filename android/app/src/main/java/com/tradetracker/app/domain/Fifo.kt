@@ -22,12 +22,14 @@ data class Fill(
     val share: Boolean,
     val order: Int,
     val ratio: Double = 0.0,
+    /** Tax the broker withheld on this sell (positive = paid), or null when the export doesn't say. */
+    val tax: Double? = null,
 )
 
 enum class Side { BUY, SELL, SPLIT }
 
 /** Realised result of all sells of one security on one day. */
-data class Realised(val date: String, val name: String, val pnl: Double, val share: Boolean)
+data class Realised(val date: String, val name: String, val pnl: Double, val share: Boolean, val tax: Double? = null)
 
 data class FifoResult(val realised: List<Realised>, val unmatchedSells: Int)
 
@@ -73,11 +75,12 @@ object Fifo {
                     val pnl = f.cash * (matched / f.shares) - cost
                     val k = "${f.date}|${f.key}"
                     val prev = merged[k]
-                    merged[k] = if (prev == null) Realised(f.date, f.name, pnl, f.share) else prev.copy(pnl = prev.pnl + pnl)
+                    merged[k] = if (prev == null) Realised(f.date, f.name, pnl, f.share, f.tax)
+                    else prev.copy(pnl = prev.pnl + pnl, tax = if (prev.tax == null && f.tax == null) null else (prev.tax ?: 0.0) + (f.tax ?: 0.0))
                 }
             }
         }
-        return FifoResult(merged.values.filter { abs(it.pnl) >= 0.005 }, unmatched)
+        return FifoResult(merged.values.filter { abs(it.pnl) >= 0.005 || abs(it.tax ?: 0.0) >= 0.005 }, unmatched)
     }
 
     private val FUND_NAME = Regex(
